@@ -1,0 +1,3540 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Vialidad Carranza | Atención vial en Venustiano Carranza</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+  <style>
+    /* ==========================================================================
+       1. SISTEMA DE DISEÑO DE 3 COLORES CON MODO CLARO Y MODO OSCURO
+       - Dominante: Azul Pizarra Profundo (#172536 / #0B121C)
+       - Neutro: Blanco Mineral (#F8FAFC / #FFFFFF) | Modo Oscuro (#111927 / #182334)
+       - Acento: Ámbar Vial (#E6950A / #F59E0B)
+       ========================================================================== */
+    :root {
+      --dominant: #172536;
+      --dominant-elevated: #203247;
+      --neutral-bg: #F1F4F7;
+      --neutral-surface: #F8FAFC;
+      --neutral-text: #172536;
+      --neutral-muted: #475569;
+      --neutral-border: rgba(23, 37, 54, 0.13);
+      --accent: #E6950A;
+      --accent-hover: #D18406;
+      --accent-soft: rgba(230, 149, 10, 0.14);
+      --danger: #DC2626;
+      --success: #0D9488;
+      --shadow-card: 0 14px 36px rgba(23, 37, 54, 0.08);
+      --shadow-hover: 0 20px 44px rgba(23, 37, 54, 0.14);
+      --header-bg: rgba(255, 255, 255, 0.90);
+      --card-glass: rgba(255, 255, 255, 0.95);
+      --font-display: 'Space Grotesk', sans-serif;
+      --font-body: 'Inter', system-ui, sans-serif;
+    }
+
+    body.dark-theme {
+      --dominant: #0B121C;
+      --dominant-elevated: #172536;
+      --neutral-bg: #111927;
+      --neutral-surface: #182334;
+      --neutral-text: #F1F5F9;
+      --neutral-muted: #94A3B8;
+      --neutral-border: rgba(241, 245, 249, 0.12);
+      --accent: #F59E0B;
+      --accent-hover: #D97706;
+      --accent-soft: rgba(245, 158, 11, 0.16);
+      --danger: #EF4444;
+      --success: #14B8A6;
+      --shadow-card: 0 18px 42px rgba(0, 0, 0, 0.42);
+      --shadow-hover: 0 24px 50px rgba(0, 0, 0, 0.56);
+      --header-bg: rgba(11, 18, 28, 0.88);
+      --card-glass: rgba(24, 35, 52, 0.96);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      font-family: var(--font-body);
+      font-size: 16px;
+      background-color: var(--neutral-bg);
+      color: var(--neutral-text);
+      line-height: 1.6;
+      overflow-x: hidden;
+      transition: background-color 0.28s ease, color 0.28s ease;
+    }
+
+    h1, h2, h3, .font-display {
+      font-family: var(--font-display);
+      letter-spacing: -0.02em;
+    }
+
+    /* Fondo gráfico con personalidad que respeta tanto modo claro como oscuro */
+    .scenic-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: -2;
+      pointer-events: none;
+      background:
+        radial-gradient(circle at 85% 15%, rgba(230, 149, 10, 0.12) 0%, transparent 45%),
+        radial-gradient(circle at 12% 75%, rgba(23, 37, 54, 0.06) 0%, transparent 50%),
+        linear-gradient(165deg, #F8FAFC 0%, #EEF2F6 55%, #F8FAFC 100%);
+      transition: background 0.28s ease;
+    }
+
+    body.dark-theme .scenic-backdrop {
+      background:
+        radial-gradient(circle at 84% 16%, rgba(245, 158, 11, 0.14) 0%, transparent 42%),
+        radial-gradient(circle at 14% 72%, rgba(23, 37, 54, 0.92) 0%, transparent 55%),
+        linear-gradient(165deg, #0B121C 0%, #111927 52%, #0E1623 100%);
+    }
+
+    .scenic-svg-art {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: -1;
+      pointer-events: none;
+      opacity: 0.55;
+      transition: opacity 0.28s ease;
+    }
+
+    body.dark-theme .scenic-svg-art {
+      opacity: 0.72;
+    }
+
+    /* ==========================================================================
+       2. NAVEGACIÓN FIJA Y SELECTOR DE TEMA CLARO / OSCURO
+       ========================================================================== */
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 900;
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      background: var(--header-bg);
+      border-bottom: 1px solid var(--neutral-border);
+      transition: background-color 0.28s ease;
+    }
+
+    .header-inner {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 0.95rem 2rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 0.85rem;
+      text-decoration: none;
+      color: var(--neutral-text);
+      flex-shrink: 0;
+    }
+
+    .brand-logo-img {
+      width: 54px;
+      height: 54px;
+      aspect-ratio: 1 / 1;
+      object-fit: contain;
+      display: block;
+      border-radius: 12px;
+      background: #FFFFFF;
+      padding: 3px;
+      border: 1px solid var(--neutral-border);
+    }
+
+    .brand-title { font-family: var(--font-display); font-weight: 700; font-size: 1.3rem; letter-spacing: 0.04em; display: block; line-height: 1; }
+    .brand-subtitle { font-family: var(--font-display); font-weight: 700; font-size: 0.9rem; letter-spacing: 0.22em; color: var(--accent); display: block; margin-top: 3px; }
+    .brand-tagline { font-size: 0.56rem; letter-spacing: 0.12em; font-weight: 700; display: block; margin-top: 3px; color: var(--neutral-muted); }
+
+    .nav-tabs {
+      display: flex;
+      align-items: center;
+      gap: 0.35rem;
+      background: var(--neutral-bg);
+      padding: 0.35rem;
+      border-radius: 12px;
+      border: 1px solid var(--neutral-border);
+      flex-wrap: wrap;
+    }
+
+    .tab-btn {
+      border: none;
+      background: transparent;
+      color: var(--neutral-text);
+      font-family: var(--font-body);
+      font-weight: 600;
+      font-size: 0.86rem;
+      padding: 0.5rem 0.85rem;
+      border-radius: 9px;
+      cursor: pointer;
+      transition: background-color 0.22s ease, color 0.22s ease, transform 0.2s ease;
+    }
+
+    .tab-btn.active {
+      background: var(--dominant);
+      color: #FFFFFF;
+      font-weight: 700;
+    }
+
+    body.dark-theme .tab-btn.active {
+      background: var(--accent);
+      color: #0B121C;
+    }
+
+    .tab-btn:hover:not(.active) {
+      background: var(--accent-soft);
+      transform: translateY(-1px);
+    }
+
+    .btn-theme-toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.48rem;
+      background: var(--neutral-surface);
+      color: var(--neutral-text);
+      border: 1px solid var(--neutral-border);
+      padding: 0.56rem 0.95rem;
+      border-radius: 10px;
+      font-family: var(--font-body);
+      font-weight: 700;
+      font-size: 0.84rem;
+      cursor: pointer;
+      transition: all 0.22s ease;
+    }
+
+    .btn-theme-toggle:hover {
+      border-color: var(--accent);
+      transform: translateY(-2px);
+    }
+
+    .btn-amber {
+      background: var(--accent);
+      color: #0B121C;
+      border: none;
+      padding: 0.85rem 1.45rem;
+      border-radius: 11px;
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: 0.96rem;
+      cursor: pointer;
+      box-shadow: 0 8px 22px rgba(230, 149, 10, 0.28);
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+      transition: background-color 0.22s ease, transform 0.22s ease, box-shadow 0.22s ease;
+    }
+
+    .btn-amber:hover {
+      background: var(--accent-hover);
+      transform: translateY(-2px);
+      box-shadow: 0 12px 26px rgba(230, 149, 10, 0.38);
+    }
+
+    .btn-dark {
+      background: var(--dominant);
+      color: #FFFFFF;
+      border: 1px solid var(--neutral-border);
+      padding: 0.65rem 1.15rem;
+      border-radius: 9px;
+      font-family: var(--font-body);
+      font-weight: 700;
+      font-size: 0.86rem;
+      cursor: pointer;
+      transition: all 0.22s ease;
+    }
+
+    .btn-dark:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+      transform: translateY(-1px);
+    }
+
+    .btn-outline-light {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      background: var(--neutral-surface);
+      color: var(--neutral-text);
+      border: 1px solid var(--neutral-border);
+      padding: 0.85rem 1.25rem;
+      border-radius: 11px;
+      font-family: var(--font-body);
+      font-weight: 600;
+      font-size: 0.92rem;
+      cursor: pointer;
+      text-decoration: none;
+      transition: all 0.22s ease;
+    }
+
+    .btn-outline-light:hover {
+      border-color: var(--accent);
+      transform: translateY(-2px);
+    }
+
+    /* ==========================================================================
+       3. CONTENEDORES Y ANIMACIONES SUTILES
+       ========================================================================== */
+    .container-main {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 2.5rem 2rem 5rem;
+    }
+
+    .bloque-seccion {
+      margin-bottom: 4.5rem;
+      scroll-margin-top: 96px;
+    }
+
+    .reveal-block {
+      opacity: 0;
+      transform: translate3d(0, 14px, 0);
+      will-change: opacity, transform;
+      transition: opacity 0.42s cubic-bezier(0.16, 1, 0.3, 1), transform 0.42s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .reveal-block.is-visible {
+      opacity: 1;
+      transform: translate3d(0, 0, 0);
+    }
+
+    /* ==========================================================================
+       4. PORTADA (HERO) + REPORTE CIUDADANO CON MAPA INTERACTIVO
+       ========================================================================== */
+    .inicio-grid {
+      display: grid;
+      grid-template-columns: 0.92fr 1.08fr;
+      gap: 3rem;
+      align-items: start;
+    }
+
+    .hero-eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      background: var(--accent-soft);
+      color: var(--accent);
+      border: 1px solid rgba(230, 149, 10, 0.35);
+      padding: 0.38rem 0.85rem;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      margin-bottom: 1.15rem;
+    }
+
+    .inicio-copy h1 {
+      font-size: clamp(2.25rem, 3.8vw, 3.35rem);
+      font-weight: 700;
+      line-height: 1.1;
+      margin-bottom: 1.15rem;
+    }
+
+    .inicio-copy p {
+      font-size: 1.06rem;
+      color: var(--neutral-muted);
+      margin-bottom: 1.75rem;
+      max-width: 510px;
+    }
+
+    .quick-steps {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 0.9rem;
+      margin-bottom: 2rem;
+    }
+
+    .step-chip {
+      background: var(--card-glass);
+      border: 1px solid var(--neutral-border);
+      border-radius: 14px;
+      padding: 1rem;
+      box-shadow: var(--shadow-card);
+      transition: transform 0.22s ease, border-color 0.22s ease;
+    }
+
+    .step-chip:hover {
+      transform: translateY(-3px);
+      border-color: var(--accent);
+    }
+
+    .step-chip strong { display: block; font-size: 0.9rem; color: var(--neutral-text); margin-bottom: 0.2rem; }
+    .step-chip span { font-size: 0.8rem; color: var(--neutral-muted); line-height: 1.35; display: block; }
+
+    .report-box {
+      background: var(--card-glass);
+      backdrop-filter: blur(10px);
+      border: 1px solid var(--neutral-border);
+      border-radius: 20px;
+      padding: 2rem;
+      box-shadow: var(--shadow-card);
+      transition: box-shadow 0.25s ease;
+    }
+
+    .report-box:hover {
+      box-shadow: var(--shadow-hover);
+    }
+
+    .report-box h2 {
+      font-size: 1.45rem;
+      font-weight: 700;
+      text-align: center;
+      margin-bottom: 0.25rem;
+    }
+
+    .report-box .sub {
+      text-align: center;
+      font-size: 0.88rem;
+      color: var(--neutral-muted);
+      margin-bottom: 1.25rem;
+    }
+
+    .gps-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.65rem;
+      background: var(--neutral-bg);
+      border: 1px solid var(--neutral-border);
+      border-radius: 12px;
+      padding: 0.7rem 0.95rem;
+      margin-bottom: 1.15rem;
+      font-size: 0.85rem;
+      flex-wrap: wrap;
+    }
+
+    .bache-selector-5 {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 9px;
+      margin: 0.65rem 0 1.25rem;
+    }
+
+    .bache-card {
+      border: 2px solid var(--neutral-border);
+      border-radius: 13px;
+      padding: 0.45rem 0.35rem 0.6rem;
+      text-align: center;
+      cursor: pointer;
+      background: var(--neutral-bg);
+      transition: transform 0.2s ease, border-color 0.2s ease, background-color 0.2s ease;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      overflow: hidden;
+    }
+
+    .bache-card:hover { transform: translateY(-3px); border-color: var(--accent); }
+    .bache-card input { display: none; }
+    .bache-card.sel-1,
+    .bache-card.sel-2,
+    .bache-card.sel-3,
+    .bache-card.sel-4,
+    .bache-card.sel-5 {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+
+    .bache-foto {
+      width: 100%;
+      aspect-ratio: 4 / 3;
+      height: 80px;
+      object-fit: cover;
+      border-radius: 8px;
+      display: block;
+      background: #CBD5E1;
+    }
+
+    .bache-lbl { font-size: 0.8rem; font-weight: 700; margin-top: 0.45rem; display: block; color: var(--neutral-text); }
+    .bache-sub { font-size: 0.68rem; color: var(--neutral-muted); display: block; line-height: 1.2; margin-top: 2px; }
+
+    .form-grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.85rem;
+      margin-bottom: 1rem;
+    }
+
+    .field label {
+      display: block;
+      font-size: 0.82rem;
+      font-weight: 700;
+      margin-bottom: 0.35rem;
+      color: var(--neutral-text);
+    }
+
+    .field select, .field input {
+      width: 100%;
+      padding: 0.68rem 0.8rem;
+      border: 1px solid var(--neutral-border);
+      border-radius: 10px;
+      font-family: var(--font-body);
+      font-size: 0.88rem;
+      background: var(--neutral-bg);
+      color: var(--neutral-text);
+      transition: border-color 0.2s ease;
+    }
+
+    .field select:focus, .field input:focus {
+      outline: none;
+      border-color: var(--accent);
+    }
+
+    /* ==========================================================================
+       4B. DESPLEGABLES SUTILES ("VER MÁS"), MAPA EXPANDIBLE Y VISTA DE FOTO
+       ========================================================================== */
+    .subtle-disclosure {
+      margin-bottom: 1.15rem;
+      border-radius: 14px;
+      border: 1px solid var(--neutral-border);
+      background: var(--neutral-bg);
+      overflow: hidden;
+      transition: border-color 0.25s ease, box-shadow 0.25s ease;
+    }
+
+    .subtle-disclosure:hover {
+      border-color: rgba(245, 158, 11, 0.45);
+    }
+
+    .subtle-disclosure-toggle {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      padding: 0.8rem 1rem;
+      background: transparent;
+      border: none;
+      color: var(--neutral-text);
+      font-family: inherit;
+      font-size: 0.84rem;
+      font-weight: 600;
+      cursor: pointer;
+      text-align: left;
+      transition: background-color 0.2s ease, color 0.2s ease;
+    }
+
+    .subtle-disclosure-toggle:hover {
+      background: rgba(255, 255, 255, 0.03);
+    }
+
+    .disclosure-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      font-size: 0.75rem;
+      font-weight: 700;
+      color: var(--accent);
+      background: var(--accent-soft);
+      border: 1px solid rgba(245, 158, 11, 0.3);
+      padding: 0.24rem 0.65rem;
+      border-radius: 999px;
+      white-space: nowrap;
+      transition: transform 0.2s ease, background-color 0.2s ease;
+    }
+
+    .subtle-disclosure-toggle:hover .disclosure-pill {
+      transform: translateY(-1px);
+    }
+
+    .disclosure-chevron {
+      display: inline-block;
+      transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .subtle-disclosure.is-open .disclosure-chevron {
+      transform: rotate(180deg);
+    }
+
+    .subtle-disclosure-body {
+      display: grid;
+      grid-template-rows: 0fr;
+      transition: grid-template-rows 0.36s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.28s ease;
+      opacity: 0;
+    }
+
+    .subtle-disclosure.is-open .subtle-disclosure-body {
+      grid-template-rows: 1fr;
+      opacity: 1;
+    }
+
+    .subtle-disclosure-inner {
+      overflow: hidden;
+      padding: 0 1rem;
+      transition: padding 0.36s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .subtle-disclosure.is-open .subtle-disclosure-inner {
+      padding: 0.15rem 1rem 1rem;
+    }
+
+    .mini-mapa-picker-wrap {
+      margin-top: 0.35rem;
+    }
+
+    #mapaSelectorCiudadano {
+      width: 100%;
+      height: 310px;
+      border-radius: 12px;
+      border: 1px solid var(--neutral-border);
+      margin-top: 0.5rem;
+      z-index: 1;
+    }
+
+    .photo-dropzone {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 0.35rem;
+      padding: 0.85rem;
+      border: 1.5px dashed var(--neutral-border);
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.015);
+      cursor: pointer;
+      text-align: center;
+      transition: border-color 0.22s ease, background-color 0.22s ease;
+    }
+
+    .photo-dropzone:hover {
+      border-color: var(--accent);
+      background: rgba(245, 158, 11, 0.04);
+    }
+
+    .photo-dropzone input[type="file"] {
+      display: none;
+    }
+
+    .photo-preview-box {
+      position: relative;
+      margin-top: 0.5rem;
+      border-radius: 10px;
+      overflow: hidden;
+      border: 1px solid var(--neutral-border);
+      display: none;
+    }
+
+    .photo-preview-box.has-image {
+      display: block;
+    }
+
+    .photo-preview-box img {
+      width: 100%;
+      max-height: 150px;
+      object-fit: cover;
+      display: block;
+    }
+
+    .btn-remove-photo {
+      position: absolute;
+      top: 6px;
+      right: 6px;
+      background: rgba(11, 18, 28, 0.85);
+      color: #F8FAFC;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      border-radius: 999px;
+      padding: 0.2rem 0.55rem;
+      font-size: 0.72rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .minimal-calc-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+      padding: 0.85rem 1.1rem;
+      border-radius: 14px;
+      background: var(--neutral-bg);
+      border: 1px solid var(--neutral-border);
+    }
+
+    .plain-guide-list {
+      margin: 0.65rem 0 0;
+      padding-left: 1.15rem;
+      display: grid;
+      gap: 0.45rem;
+      font-size: 0.86rem;
+      color: var(--neutral-muted);
+      line-height: 1.55;
+    }
+
+    .plain-guide-list strong {
+      color: var(--neutral-text);
+    }
+
+    /* ==========================================================================
+       5. TARJETAS DE PANEL Y BLOQUES VISUALES DE ALTO VALOR
+       ========================================================================== */
+    .panel-card {
+      background: var(--card-glass);
+      backdrop-filter: blur(10px);
+      border: 1px solid var(--neutral-border);
+      border-radius: 22px;
+      padding: 2.25rem;
+      box-shadow: var(--shadow-card);
+    }
+
+    .section-heading {
+      margin-bottom: 1.75rem;
+    }
+
+    .section-heading h2 {
+      font-size: clamp(1.55rem, 2.4vw, 2.05rem);
+      font-weight: 700;
+      margin-bottom: 0.35rem;
+    }
+
+    .section-heading p {
+      font-size: 0.96rem;
+      color: var(--neutral-muted);
+    }
+
+    .live-status-group {
+      display: flex;
+      align-items: center;
+      gap: 0.9rem;
+      flex-wrap: wrap;
+    }
+
+    .live-pill {
+      display: flex;
+      align-items: center;
+      gap: 0.85rem;
+      background: var(--neutral-bg);
+      border: 1px solid var(--neutral-border);
+      border-radius: 14px;
+      padding: 0.68rem 1.1rem;
+      transition: transform 0.2s ease, border-color 0.2s ease;
+    }
+
+    .live-pill:hover {
+      transform: translateY(-2px);
+      border-color: var(--accent);
+    }
+
+    .icon-badge-lg {
+      width: 46px;
+      height: 46px;
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      background: var(--dominant);
+      color: var(--accent);
+      border: 1px solid rgba(230, 149, 10, 0.25);
+    }
+
+    .live-pill-text strong {
+      display: block;
+      font-size: 0.9rem;
+      font-weight: 700;
+      color: var(--neutral-text);
+      line-height: 1.2;
+    }
+
+    .live-pill-text span {
+      display: block;
+      font-size: 0.78rem;
+      color: var(--neutral-muted);
+      margin-top: 2px;
+    }
+
+    .live-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--accent);
+      display: inline-block;
+      margin-right: 6px;
+    }
+
+    .meta-banner {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 1.15rem;
+      margin-bottom: 1.75rem;
+    }
+
+    .meta-box {
+      background: var(--neutral-bg);
+      border: 1px solid var(--neutral-border);
+      border-radius: 16px;
+      padding: 1.15rem 1.25rem;
+      transition: transform 0.22s ease, border-color 0.22s ease;
+    }
+
+    .meta-box:hover {
+      transform: translateY(-3px);
+      border-color: var(--accent);
+    }
+
+    .meta-box .k-title { font-size: 0.76rem; color: var(--neutral-muted); font-weight: 700; letter-spacing: 0.04em; }
+    .meta-box .k-big { font-family: var(--font-display); font-size: 1.65rem; font-weight: 700; color: var(--neutral-text); margin-top: 0.2rem; }
+    .meta-box .k-note { font-size: 0.78rem; color: var(--neutral-muted); margin-top: 0.25rem; }
+
+    .progress-track {
+      width: 100%;
+      height: 12px;
+      background: rgba(148, 163, 184, 0.25);
+      border-radius: 999px;
+      overflow: hidden;
+      margin-top: 0.6rem;
+    }
+
+    .progress-fill {
+      height: 100%;
+      background: var(--accent);
+      width: 0%;
+      transition: width 0.35s ease;
+    }
+
+    .ruta-layout {
+      display: grid;
+      grid-template-columns: 1.35fr 0.65fr;
+      gap: 1.75rem;
+    }
+
+    .mapa-wrapper {
+      position: relative;
+      width: 100%;
+    }
+
+    #mapaCarranza {
+      width: 100%;
+      height: 470px;
+      min-height: 470px;
+      border-radius: 16px;
+      border: 1px solid var(--neutral-border);
+      background: #CBD5E1;
+      z-index: 1;
+    }
+
+    .mapa-leyenda-visual {
+      display: flex;
+      align-items: center;
+      gap: 1.25rem;
+      flex-wrap: wrap;
+      margin-top: 0.85rem;
+      padding: 0.7rem 1rem;
+      background: var(--neutral-bg);
+      border: 1px solid var(--neutral-border);
+      border-radius: 14px;
+    }
+
+    .leyenda-item {
+      display: flex;
+      align-items: center;
+      gap: 0.55rem;
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--neutral-text);
+    }
+
+    .leyenda-icono-box {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 0.82rem;
+      flex-shrink: 0;
+    }
+
+    .orden-lista {
+      list-style: none;
+      margin-top: 0.85rem;
+      max-height: 410px;
+      overflow-y: auto;
+    }
+
+    .orden-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 0.8rem;
+      background: var(--neutral-surface);
+      border: 1px solid var(--neutral-border);
+      border-radius: 12px;
+      padding: 0.85rem;
+      margin-bottom: 0.75rem;
+      font-size: 0.86rem;
+      transition: transform 0.2s ease, border-color 0.2s ease;
+    }
+
+    .orden-item:hover {
+      transform: translateX(3px);
+      border-color: var(--accent);
+    }
+
+    .advertencia-socavon {
+      margin-top: 0.5rem;
+      padding: 0.45rem 0.7rem;
+      border-radius: 8px;
+      font-size: 0.77rem;
+      font-weight: 700;
+      background: rgba(220, 38, 38, 0.12);
+      color: var(--danger);
+      border: 1px solid rgba(220, 38, 38, 0.35);
+    }
+
+    .alerta-reprogramar {
+      margin-bottom: 1.25rem;
+      padding: 0.85rem 1.1rem;
+      border-radius: 12px;
+      background: var(--accent-soft);
+      border: 1px solid var(--accent);
+      color: var(--neutral-text);
+      font-size: 0.88rem;
+      font-weight: 600;
+      display: none;
+    }
+
+    .num-badge {
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      background: var(--dominant);
+      color: #FFF;
+      font-weight: 800;
+      font-size: 0.84rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    /* ==========================================================================
+       6. DIRECTORIO DE ATENCIÓN Y EMERGENCIA VIAL
+       ========================================================================== */
+    .emergencia-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+      gap: 1.15rem;
+    }
+
+    .emergencia-card {
+      background: var(--neutral-bg);
+      border: 1px solid var(--neutral-border);
+      border-radius: 18px;
+      padding: 1.35rem;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 1rem;
+      transition: transform 0.22s ease, border-color 0.22s ease, box-shadow 0.22s ease;
+    }
+
+    .emergencia-card:hover {
+      transform: translateY(-4px);
+      border-color: var(--accent);
+      box-shadow: var(--shadow-card);
+    }
+
+    .emergencia-card.critica {
+      border-top: 4px solid #DC2626;
+    }
+
+    .emergencia-card.preventiva {
+      border-top: 4px solid var(--accent);
+    }
+
+    .emergencia-card.local {
+      border-top: 4px solid #0284C7;
+    }
+
+    .emergencia-top {
+      display: flex;
+      align-items: flex-start;
+      gap: 0.85rem;
+    }
+
+    .emergencia-icon {
+      width: 46px;
+      height: 46px;
+      border-radius: 12px;
+      background: var(--dominant);
+      color: var(--accent);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .emergencia-card.critica .emergencia-icon {
+      background: rgba(220, 38, 38, 0.14);
+      color: var(--danger);
+    }
+
+    .emergencia-titulo {
+      font-family: var(--font-display);
+      font-size: 0.96rem;
+      font-weight: 700;
+      color: var(--neutral-text);
+      line-height: 1.25;
+      margin-bottom: 0.3rem;
+    }
+
+    .emergencia-desc {
+      font-size: 0.84rem;
+      color: var(--neutral-muted);
+      line-height: 1.4;
+    }
+
+    .emergencia-nums {
+      display: flex;
+      flex-direction: column;
+      gap: 0.45rem;
+      padding-top: 0.75rem;
+      border-top: 1px solid var(--neutral-border);
+    }
+
+    .tel-link {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      text-decoration: none;
+      background: var(--neutral-surface);
+      color: var(--neutral-text);
+      border: 1px solid var(--neutral-border);
+      padding: 0.55rem 0.85rem;
+      border-radius: 10px;
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: 1rem;
+      transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+    }
+
+    .tel-link:hover {
+      background: var(--accent);
+      color: #0B121C;
+      border-color: var(--accent);
+    }
+
+    .tel-link span.badge-call {
+      font-family: var(--font-body);
+      font-size: 0.72rem;
+      font-weight: 700;
+      opacity: 0.85;
+    }
+
+    /* ==========================================================================
+       7. PORTAL DE TRABAJADORES Y CARPETA DE ASISTENCIA DEL DÍA
+       ========================================================================== */
+    .login-card {
+      max-width: 480px;
+      margin: 1.5rem auto;
+      background: var(--neutral-bg);
+      border: 1px solid var(--neutral-border);
+      border-radius: 18px;
+      padding: 2rem;
+      box-shadow: var(--shadow-card);
+    }
+
+    .login-card h3 {
+      font-size: 1.3rem;
+      font-weight: 700;
+      margin-bottom: 0.35rem;
+      text-align: center;
+    }
+
+    .login-error {
+      background: rgba(220, 38, 38, 0.12);
+      color: var(--danger);
+      border: 1px solid rgba(220, 38, 38, 0.35);
+      padding: 0.65rem 0.85rem;
+      border-radius: 10px;
+      font-size: 0.84rem;
+      font-weight: 600;
+      margin-bottom: 1rem;
+      display: none;
+    }
+
+    .carpeta-cuadrilla-box {
+      background: var(--neutral-bg);
+      border: 1px solid var(--neutral-border);
+      border-radius: 16px;
+      margin-bottom: 1.85rem;
+      overflow: hidden;
+    }
+
+    .carpeta-header {
+      background: var(--dominant);
+      color: #FFFFFF;
+      padding: 1rem 1.35rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+      border-bottom: 1px solid var(--neutral-border);
+    }
+
+    .carpeta-titulo {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+
+    .carpeta-badge-fecha {
+      background: rgba(245, 158, 11, 0.18);
+      color: #FCD34D;
+      border: 1px solid rgba(245, 158, 11, 0.45);
+      padding: 0.32rem 0.85rem;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 700;
+    }
+
+    .carpeta-lista-personal {
+      padding: 1.15rem 1.35rem;
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+      gap: 0.95rem;
+    }
+
+    .trabajador-card-dia {
+      background: var(--neutral-surface);
+      border: 1px solid var(--neutral-border);
+      border-left: 4px solid var(--accent);
+      border-radius: 12px;
+      padding: 0.95rem 1.05rem;
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 0.65rem;
+      transition: transform 0.2s ease;
+    }
+
+    .trabajador-card-dia:hover {
+      transform: translateY(-2px);
+    }
+
+    .trabajador-card-dia.activo-usuario {
+      border-left-color: var(--success);
+    }
+
+    .turno-tag {
+      display: inline-block;
+      margin-top: 0.4rem;
+      padding: 0.22rem 0.6rem;
+      border-radius: 6px;
+      font-size: 0.74rem;
+      font-weight: 700;
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+
+    .trabajadores-grid {
+      display: grid;
+      grid-template-columns: 0.92fr 1.08fr;
+      gap: 1.85rem;
+      align-items: start;
+    }
+
+    .upload-evidencia-box {
+      border: 1.5px dashed var(--neutral-border);
+      border-radius: 12px;
+      padding: 0.85rem;
+      background: var(--neutral-surface);
+      margin-bottom: 1rem;
+    }
+
+    .preview-evidencia-img {
+      margin-top: 0.65rem;
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      max-height: 150px;
+      object-fit: cover;
+      border-radius: 8px;
+      border: 1px solid var(--neutral-border);
+      display: none;
+    }
+
+    .thumb-evidencia {
+      width: 56px;
+      height: 42px;
+      object-fit: cover;
+      border-radius: 6px;
+      border: 1px solid var(--neutral-border);
+      display: block;
+    }
+
+    .tabla-baches {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.84rem;
+    }
+
+    .tabla-baches th {
+      background: var(--dominant);
+      color: #FFFFFF;
+      text-align: left;
+      padding: 0.75rem;
+    }
+
+    .tabla-baches td {
+      padding: 0.75rem;
+      border-bottom: 1px solid var(--neutral-border);
+      vertical-align: middle;
+    }
+
+    .pill-estado {
+      display: inline-block;
+      padding: 0.22rem 0.6rem;
+      border-radius: 6px;
+      font-size: 0.74rem;
+      font-weight: 700;
+      color: #FFF;
+    }
+
+    .seccion-oculta { display: none !important; }
+
+    .pin-numerado {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      color: #FFF;
+      font-weight: 800;
+      font-size: 0.88rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: 2.5px solid #0B121C;
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.45);
+      position: relative;
+    }
+
+    .pin-socavon-badge {
+      position: absolute;
+      top: -6px;
+      right: -6px;
+      width: 17px;
+      height: 17px;
+      border-radius: 50%;
+      background: #DC2626;
+      color: #FFF;
+      font-size: 11px;
+      font-weight: 900;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: 1.5px solid #FFF;
+    }
+
+    /* ==========================================================================
+       8. NUEVA VENTANA EXPLICATIVA (INTRODUCCIÓN, OBJETIVO E IDEAS CLAVE)
+       ========================================================================== */
+    .proyecto-doc-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1.5rem;
+      margin-bottom: 1.75rem;
+    }
+
+    .doc-bloque {
+      background: var(--neutral-bg);
+      border: 1px solid var(--neutral-border);
+      border-radius: 16px;
+      padding: 1.5rem;
+      border-left: 4px solid var(--accent);
+    }
+
+    .doc-bloque h3 {
+      font-size: 1.12rem;
+      font-weight: 700;
+      color: var(--accent);
+      margin-bottom: 0.65rem;
+    }
+
+    .doc-bloque p {
+      font-size: 0.94rem;
+      color: var(--neutral-text);
+      line-height: 1.65;
+    }
+
+    .ideas-clave-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 1.15rem;
+    }
+
+    .idea-card {
+      background: var(--neutral-bg);
+      border: 1px solid var(--neutral-border);
+      border-radius: 16px;
+      padding: 1.35rem;
+      transition: transform 0.22s ease, border-color 0.22s ease;
+    }
+
+    .idea-card:hover {
+      transform: translateY(-3px);
+      border-color: var(--accent);
+    }
+
+    .idea-num {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+      background: var(--accent);
+      color: #0B121C;
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: 0.88rem;
+      margin-bottom: 0.75rem;
+    }
+
+    .idea-card h4 {
+      font-family: var(--font-display);
+      font-size: 1rem;
+      font-weight: 700;
+      margin-bottom: 0.4rem;
+      color: var(--neutral-text);
+    }
+
+    .idea-card p {
+      font-size: 0.86rem;
+      color: var(--neutral-muted);
+      line-height: 1.5;
+    }
+
+    /* ==========================================================================
+       9. CIERRE LIMPIO PARA EXPOSICIÓN ESCOLAR (RESUMEN, EQUIPO 2027 Y FUENTES)
+       ========================================================================== */
+    .footer-exposicion {
+      background: var(--dominant);
+      color: #F1F5F9;
+      border-top: 3px solid var(--accent);
+      padding: 3.5rem 2rem;
+    }
+
+    .footer-inner {
+      max-width: 1280px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: 1.1fr 0.95fr 0.95fr;
+      gap: 2.5rem;
+    }
+
+    .footer-col h3 {
+      font-family: var(--font-display);
+      font-size: 1.05rem;
+      color: var(--accent);
+      margin-bottom: 0.85rem;
+      letter-spacing: 0.02em;
+    }
+
+    .footer-col p, .footer-col li {
+      font-size: 0.88rem;
+      color: #CBD5E1;
+      line-height: 1.6;
+    }
+
+    .footer-col ul {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 0.55rem;
+    }
+
+    .footer-bottom {
+      max-width: 1280px;
+      margin: 2.25rem auto 0;
+      padding-top: 1.25rem;
+      border-top: 1px solid rgba(255, 255, 255, 0.12);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+      font-size: 0.82rem;
+      color: #94A3B8;
+    }
+
+    @media (max-width: 980px) {
+      .inicio-grid, .ruta-layout, .trabajadores-grid, .meta-banner, .footer-inner, .proyecto-doc-grid { grid-template-columns: 1fr; }
+      .bache-selector-5 { grid-template-columns: repeat(2, 1fr); }
+      .quick-steps { grid-template-columns: 1fr; }
+    }
+
+
+    /* ======================================================================
+       MÓDULOS NUEVOS: SEGUIMIENTO CIUDADANO Y RIESGO FINANCIERO
+       ====================================================================== */
+    .module-intro { max-width: 780px; margin-bottom: 1.35rem; }
+    .module-intro p { color: var(--neutral-muted); margin-top: .45rem; }
+    .module-grid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 1rem; }
+    .module-card { background: var(--neutral-surface); border: 1px solid var(--neutral-border); border-radius: 16px; padding: 1.2rem; box-shadow: var(--shadow-card); min-width: 0; }
+    .module-span-12 { grid-column: span 12; }
+    .module-span-8 { grid-column: span 8; }
+    .module-span-6 { grid-column: span 6; }
+    .module-span-4 { grid-column: span 4; }
+    .module-card h3 { font-size: 1rem; margin-bottom: .35rem; }
+    .module-muted { color: var(--neutral-muted); font-size: .84rem; }
+    .module-stat { font: 700 clamp(1.45rem, 3vw, 2rem) var(--font-display); letter-spacing: -.04em; margin: .55rem 0 .1rem; overflow-wrap: anywhere; }
+    .module-stat-label { color: var(--neutral-muted); font-size: .78rem; }
+    .module-stat-row { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .8rem; }
+    .module-stat-box { padding: 1rem; border: 1px solid var(--neutral-border); border-radius: 13px; background: var(--neutral-bg); min-width: 0; }
+    .module-table-wrap { width: 100%; overflow-x: auto; border: 1px solid var(--neutral-border); border-radius: 12px; }
+    .module-table { width: 100%; border-collapse: collapse; min-width: 680px; font-size: .82rem; }
+    .module-table th, .module-table td { padding: .75rem .8rem; border-bottom: 1px solid var(--neutral-border); text-align: left; white-space: nowrap; }
+    .module-table th { background: var(--neutral-bg); color: var(--neutral-muted); font-size: .72rem; text-transform: uppercase; letter-spacing: .04em; }
+    .module-table tr:last-child td { border-bottom: 0; }
+    .module-field { display: flex; flex-direction: column; gap: .35rem; }
+    .module-field label { font-size: .8rem; font-weight: 700; }
+    .module-field input, .module-field textarea { width: 100%; border: 1px solid var(--neutral-border); border-radius: 10px; background: var(--neutral-bg); color: var(--neutral-text); padding: .75rem .85rem; font: inherit; }
+    .module-field input:focus, .module-field textarea:focus { outline: 2px solid var(--accent); outline-offset: 2px; }
+    .module-form-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .7rem; align-items: end; }
+    .module-button { border: 0; border-radius: 10px; background: var(--accent); color: #172536; padding: .78rem 1rem; font-weight: 800; cursor: pointer; min-height: 44px; }
+    .module-button:hover { filter: brightness(.96); transform: translateY(-1px); }
+    .module-message { display: none; margin-top: .8rem; padding: .8rem 1rem; border-radius: 10px; font-size: .86rem; }
+    .module-message.error { display: block; color: #991B1B; background: #FEE2E2; }
+    .module-message.success { display: block; color: #065F46; background: #D1FAE5; }
+    .tracking-result { display: none; margin-top: 1rem; border: 1px solid var(--neutral-border); border-radius: 14px; padding: 1rem; background: var(--neutral-bg); }
+    .tracking-result.visible { display: block; }
+    .tracking-timeline { display: grid; gap: .65rem; margin-top: .9rem; }
+    .tracking-event { border-left: 3px solid var(--accent); padding: .2rem 0 .35rem .8rem; }
+    .tracking-event strong { display: block; font-size: .86rem; }
+    .tracking-event span { color: var(--neutral-muted); font-size: .76rem; }
+    .risk-bar { height: 10px; border-radius: 99px; background: var(--neutral-border); overflow: hidden; margin-top: .65rem; }
+    .risk-bar > span { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #DCA63B, #DC6B48); }
+    .risk-disclaimer { border-left: 4px solid var(--accent); background: var(--accent-soft); padding: .9rem 1rem; border-radius: 0 10px 10px 0; color: var(--neutral-text); font-size: .8rem; line-height: 1.55; }
+    .risk-legend { display: flex; flex-wrap: wrap; gap: .6rem 1rem; margin-top: .8rem; color: var(--neutral-muted); font-size: .76rem; }
+    .risk-dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: .3rem; }
+    .risk-kpi-accent { color: var(--accent); }
+    .upload-hint { font-size: .76rem; color: var(--neutral-muted); }
+    .report-extra-fields { display: grid; grid-template-columns: 1fr 1fr; gap: .8rem; margin: .9rem 0; }
+
+    @media (max-width: 980px) {
+      .module-span-8, .module-span-6, .module-span-4 { grid-column: span 12; }
+      .module-stat-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 620px) {
+      .module-form-row, .report-extra-fields { grid-template-columns: 1fr; }
+      .module-stat-row { grid-template-columns: 1fr 1fr; }
+      .module-card { padding: 1rem; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .module-button { transition: none; }
+    }
+    @media print {
+      header, .scenic-backdrop, .scenic-svg-art, .btn-theme-toggle, .module-button { display: none !important; }
+      body { background: #FFFFFF !important; color: #172536 !important; }
+      .module-card, .panel-card { box-shadow: none !important; break-inside: avoid; }
+    }
+
+    :root {
+      color-scheme: light;
+      --dominant: #0F172A;
+      --dominant-elevated: #1E293B;
+      --neutral-bg: #F1F4F7;
+      --neutral-surface: #F8FAFC;
+      --neutral-text: #0F172A;
+      --neutral-muted: #475569;
+      --neutral-border: #E2E8F0;
+      --accent: #D97706;
+      --accent-hover: #B45309;
+      --accent-soft: #FEF3C7;
+      --danger: #B91C1C;
+      --danger-bg: rgba(220, 38, 38, .12);
+      --danger-border: #B91C1C;
+      --danger-text: #991B1B;
+      --success: #0F766E;
+      --shadow-card: 0 8px 26px rgba(15, 23, 42, .045);
+      --shadow-hover: 0 12px 30px rgba(15, 23, 42, .08);
+      --header-bg: rgba(241, 244, 247, .96);
+      --card-glass: #F8FAFC;
+      --context-slate: rgba(51, 65, 85, .045);
+      --context-amber: rgba(217, 119, 6, .04);
+      --font-display: 'Manrope', sans-serif;
+      --font-body: 'DM Sans', sans-serif;
+    }
+
+    [data-theme="dark"] {
+      color-scheme: dark;
+      --dominant: #111827;
+      --dominant-elevated: #1E293B;
+      --neutral-bg: #0B1120;
+      --neutral-surface: #111827;
+      --neutral-text: #F1F5F9;
+      --neutral-muted: #94A3B8;
+      --neutral-border: #1F2937;
+      --accent: #F59E0B;
+      --accent-hover: #FBBF24;
+      --accent-soft: rgba(245, 158, 11, .14);
+      --danger: #FCA5A5;
+      --danger-bg: rgba(220, 38, 38, .15);
+      --danger-border: #EF4444;
+      --danger-text: #FCA5A5;
+      --success: #34D399;
+      --shadow-card: 0 8px 28px rgba(0, 0, 0, .22);
+      --shadow-hover: 0 12px 32px rgba(0, 0, 0, .3);
+      --header-bg: rgba(11, 17, 32, .96);
+      --card-glass: #111827;
+      --context-slate: rgba(148, 163, 184, .065);
+      --context-amber: rgba(245, 158, 11, .055);
+    }
+
+    body {
+      color: var(--neutral-text);
+      background: var(--neutral-bg);
+      height: 100vh;
+      height: 100svh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      transition: color .25s ease, background-color .25s ease;
+    }
+    h1, h2, h3, .font-display { letter-spacing: 0; }
+    .scenic-backdrop { background: var(--neutral-bg); }
+    .scenic-svg-art { display: none; }
+    #section-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      background-color: var(--neutral-bg);
+      background-image: radial-gradient(circle at 15% 15%, var(--context-amber) 0, transparent 35%), radial-gradient(circle at 85% 85%, var(--context-slate) 0, transparent 42%);
+      mask-image: radial-gradient(circle at center, transparent 35%, black 100%);
+      -webkit-mask-image: radial-gradient(circle at center, transparent 35%, black 100%);
+      transition: background-color .25s ease, background-image .25s ease;
+    }
+    body[data-section="sec-inicio"] #section-backdrop {
+      background-image: linear-gradient(90deg, transparent 49.8%, var(--context-slate) 50%, transparent 50.2%), linear-gradient(0deg, transparent 49.8%, var(--context-slate) 50%, transparent 50.2%), repeating-linear-gradient(35deg, transparent 0 86px, var(--context-slate) 87px 88px, transparent 89px 164px), radial-gradient(circle at 12% 22%, var(--context-amber) 0 3px, transparent 4px), radial-gradient(circle at 88% 76%, var(--context-amber) 0 3px, transparent 4px);
+    }
+    body[data-section="sec-acerca"] #section-backdrop {
+      background-image: linear-gradient(135deg, transparent 49.8%, var(--context-slate) 50%, transparent 50.2%), radial-gradient(circle at 18% 22%, var(--context-amber) 0 4px, transparent 5px), radial-gradient(circle at 82% 78%, var(--context-amber) 0 4px, transparent 5px);
+    }
+    body[data-section="sec-reporte"] #section-backdrop {
+      background-image: repeating-linear-gradient(0deg, transparent 0 47px, var(--context-slate) 48px 49px), repeating-linear-gradient(90deg, transparent 0 47px, var(--context-slate) 48px 49px), radial-gradient(circle at 8% 48%, transparent 0 42px, var(--context-amber) 43px 44px, transparent 45px 66px, var(--context-slate) 67px 68px, transparent 69px), radial-gradient(circle at 94% 60%, transparent 0 34px, var(--context-amber) 35px 36px, transparent 37px 60px, var(--context-slate) 61px 62px, transparent 63px);
+    }
+    body[data-section="sec-prioridad"] #section-backdrop {
+      background-image: repeating-radial-gradient(ellipse at 12% 42%, transparent 0 25px, var(--context-slate) 26px 27px, transparent 28px 47px), repeating-radial-gradient(ellipse at 90% 68%, transparent 0 30px, var(--context-slate) 31px 32px, transparent 33px 56px), linear-gradient(135deg, transparent 48%, var(--context-amber) 49%, transparent 50%), radial-gradient(circle at 14% 41%, var(--context-amber) 0 8px, transparent 9px), radial-gradient(circle at 88% 65%, var(--context-amber) 0 8px, transparent 9px);
+    }
+    body[data-section="sec-ruta"] #section-backdrop {
+      background-image: radial-gradient(circle at 12% 75%, var(--context-amber) 0 3px, transparent 4px), radial-gradient(circle at 38% 38%, var(--context-amber) 0 3px, transparent 4px), radial-gradient(circle at 67% 63%, var(--context-amber) 0 3px, transparent 4px), radial-gradient(circle at 91% 24%, var(--context-amber) 0 3px, transparent 4px), repeating-linear-gradient(145deg, transparent 0 95px, var(--context-slate) 96px 97px, transparent 98px 172px), linear-gradient(28deg, transparent 49.8%, var(--context-slate) 50%, transparent 50.2%);
+    }
+    body[data-section="sec-finanzas"] #section-backdrop {
+      background-image: repeating-linear-gradient(0deg, transparent 0 35px, var(--context-slate) 36px 37px), repeating-linear-gradient(90deg, transparent 0 56px, var(--context-slate) 57px 58px), linear-gradient(90deg, transparent 14%, var(--context-amber) 14.2% 14.7%, transparent 14.9% 36%, var(--context-slate) 36.2% 36.7%, transparent 36.9% 66%, var(--context-amber) 66.2% 66.7%, transparent 66.9%);
+    }
+    header { flex: 0 0 auto; }
+    .container-main { position: relative; z-index: 1; flex: 1 1 auto; min-height: 0; width: 100%; max-width: 1200px; padding: 1rem 2rem; display: grid; gap: 1.4rem; overflow: hidden; }
+    .container-main > .bloque-seccion[hidden] { display: none !important; }
+    .container-main > .bloque-seccion:not([hidden]) { display: block; animation: fadeIn .25s ease both; }
+    .container-main > #sec-inicio:not([hidden]) { display: flex; }
+    @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+    footer.footer-exposicion { display: none; }
+    .bloque-seccion { margin-bottom: 0; scroll-margin-top: 104px; }
+    .container-main > .bloque-seccion {
+      position: relative;
+      height: 100%;
+      min-height: 0;
+      overflow-y: auto;
+      overscroll-behavior-y: contain;
+      padding: 2rem;
+      border: 1px solid var(--neutral-border);
+      border-radius: 8px;
+      background: color-mix(in srgb, var(--neutral-surface) 92%, transparent);
+      scrollbar-color: var(--accent) var(--neutral-bg);
+      scrollbar-width: thin;
+    }
+    .container-main > .bloque-seccion::-webkit-scrollbar { width: 8px; }
+    .container-main > .bloque-seccion::-webkit-scrollbar-thumb { background: var(--accent); border: 2px solid var(--neutral-surface); border-radius: 8px; }
+    .reveal-block { transition: opacity .25s ease, transform .25s ease; }
+    .report-box, .panel-card, .module-card, .step-chip { border-radius: 6px; box-shadow: none; }
+    .report-box, .panel-card, .module-card, .step-chip, .module-stat-box, .tracking-result { color: var(--neutral-text); background: var(--neutral-surface); border-color: var(--neutral-border); }
+    .report-box { border-color: var(--neutral-border); }
+    .tab-btn.active { background: var(--accent); color: var(--dominant); }
+    .btn-amber, .module-button { color: var(--dominant); background: var(--accent); box-shadow: none; }
+    .btn-amber:hover, .module-button:hover { color: var(--dominant); background: var(--accent-hover); }
+    .btn-outline-light, .btn-dark, .btn-theme-toggle { color: var(--neutral-text); background: var(--neutral-surface); border-color: var(--neutral-border); border-radius: 6px; }
+    .btn-theme-toggle { display: inline-flex; align-items: center; justify-content: center; gap: .45rem; min-width: 44px; min-height: 42px; padding: .55rem .75rem; }
+    .btn-theme-toggle:hover { border-color: var(--accent); color: var(--accent); }
+    .inicio-grid { display: block; }
+    #sec-inicio { display: flex; flex-direction: column; justify-content: space-between; gap: 1.4rem; }
+    .panorama-hero { display: grid; flex: 1 0 auto; width: 100%; grid-template-columns: 1.15fr .85fr; align-items: center; gap: 2rem; min-height: 0; }
+    .inicio-copy { max-width: none; }
+    .inicio-copy h1 { max-width: 18ch; }
+    .panorama-art-cell { min-height: 290px; height: 100%; display: grid; place-items: center; overflow: hidden; border-radius: 8px; background: var(--neutral-bg); }
+    .panorama-art-cell .section-art { width: min(100%, 430px); height: auto; }
+    .quick-steps { width: 100%; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.25rem; margin: 0; }
+    .step-chip { min-height: 96px; padding: 1.1rem 1.2rem; border: 0; border-top: 2px solid var(--neutral-border); }
+    .step-chip:hover { border-top-color: var(--accent); }
+    .verified-kpis { flex: 0 0 auto; align-self: stretch; width: 100%; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1.25rem; margin: 0; }
+    .verified-kpi { padding: 1rem 0; border-top: 2px solid #D97706; }
+    .verified-kpi strong { display: block; font: 800 1.75rem/1.1 var(--font-display); color: var(--neutral-text); }
+    .verified-kpi span { display: block; margin-top: .35rem; color: var(--neutral-muted); font-size: .82rem; }
+    .section-lead { display: grid; grid-template-columns: minmax(0, 1fr) 200px; align-items: center; gap: 1.5rem; margin-bottom: 1.5rem; }
+    .section-lead .section-heading { max-width: 68ch; margin-bottom: 0; }
+    .section-lead .section-art { position: static; transform: none; width: min(100%, 220px); height: auto; flex-shrink: 0; margin: 0; opacity: .8; pointer-events: none; }
+    .route-lead { grid-template-columns: minmax(0, 1fr) 180px minmax(250px, auto); }
+    .route-lead .section-art { width: 180px; }
+    .section-art { color: var(--neutral-muted); display: block; }
+    .section-art [stroke="#0F766E"] { stroke: var(--accent); }
+    .section-art [stroke="#0F172A"] { stroke: var(--neutral-text); }
+    .section-art [stroke="#94A3B8"] { stroke: var(--neutral-muted); }
+    .section-art [stroke="#E2E8F0"] { stroke: var(--neutral-border); }
+    .section-art [fill="#0F766E"] { fill: var(--accent); }
+    .section-art [fill="#0F172A"] { fill: var(--neutral-text); }
+    .section-art [fill="#94A3B8"] { fill: var(--neutral-muted); }
+    .section-art [fill="#E2E8F0"] { fill: var(--neutral-border); }
+    .section-art [fill="#CCFBF1"] { fill: var(--accent-soft); }
+    .section-art [stroke="#FFFFFF"] { stroke: var(--neutral-surface); }
+    body[data-theme="dark"] .tab-btn.active { background: var(--accent); color: var(--dominant); }
+    body[data-theme="dark"] .btn-theme-toggle { color: var(--neutral-text); }
+    body[data-theme="dark"] .module-table th { color: var(--neutral-muted); background: var(--dominant-elevated); }
+    body[data-theme="dark"] .module-table td { color: var(--neutral-text); }
+    body[data-theme="dark"] .btn-outline-light:hover,
+    body[data-theme="dark"] .btn-dark:hover { color: var(--accent); }
+    body[data-theme="dark"] .alerta-reprogramar { color: var(--neutral-text); background: var(--accent-soft); border-color: var(--accent); }
+    body[data-theme="dark"] .advertencia-socavon { color: var(--danger-text); background: var(--danger-bg); border-color: var(--danger-border); }
+    .study-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; margin: 1.5rem 0; }
+    .study-item { border-top: 1px solid var(--neutral-border); padding: 1rem 0; }
+    .study-item strong { display: block; color: var(--accent); font-size: 1.05rem; }
+    .study-item p, .study-note { color: var(--neutral-muted); font-size: .88rem; }
+    .project-overview { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.5rem 2rem; margin-top: 1.5rem; }
+    .project-card { min-width: 0; padding: 1.2rem 0; border-top: 2px solid var(--neutral-border); }
+    .project-card h3 { margin-bottom: .45rem; font-size: 1.05rem; }
+    .project-card p { color: var(--neutral-muted); max-width: 62ch; }
+    .project-card.objective { border-top-color: var(--accent); }
+    .project-team { grid-column: 1 / -1; }
+    .project-team-list { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .75rem 1.5rem; list-style: none; margin-top: .75rem; }
+    .project-team-list li { padding: .8rem 0; border-bottom: 1px solid var(--neutral-border); font-weight: 600; }
+    .project-hero { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) minmax(150px, 250px); align-items: center; gap: 1.5rem; overflow: hidden; padding: clamp(1.25rem, 3vw, 2rem); border: 1px solid var(--neutral-border); border-left: 3px solid var(--accent); border-radius: 10px; background: linear-gradient(115deg, var(--neutral-surface), color-mix(in srgb, var(--accent-soft) 42%, var(--neutral-surface))); animation: projectFrameGlow 6s ease-in-out infinite; }
+    .project-hero-copy { position: relative; z-index: 1; }
+    .project-hero-copy h2 { margin-bottom: .55rem; }
+    .project-hero-copy p { max-width: 66ch; color: var(--neutral-muted); }
+    .project-art { display: block; width: 100%; max-height: 150px; color: var(--neutral-muted); opacity: .8; }
+    .project-art .project-road { fill: none; stroke: var(--neutral-border); stroke-width: 30; stroke-linecap: round; }
+    .project-art .project-lane { fill: none; stroke: var(--neutral-muted); stroke-width: 2; stroke-dasharray: 8 10; opacity: .75; }
+    .project-art .project-route { fill: none; stroke: var(--accent); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+    .project-art .project-pin { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 2.5; }
+    @keyframes projectFrameGlow {
+      0%, 100% { box-shadow: 0 0 0 rgba(217, 119, 6, 0); }
+      50% { box-shadow: 0 0 18px var(--accent-soft); }
+    }
+    .orden-lista { max-height: none; overflow: visible; }
+    .orden-item { border: 0; border-top: 1px solid var(--neutral-border); border-radius: 0; padding: 1rem 0; margin: 0; background: transparent; }
+    .orden-item:hover { transform: none; }
+    .study-note { padding: 1rem 0; border-top: 1px solid var(--neutral-border); }
+    .peak-hours { display: flex; flex-wrap: wrap; gap: .75rem 1.5rem; margin: 1rem 0 1.5rem; padding: 1rem 0; border-top: 1px solid var(--neutral-border); border-bottom: 1px solid var(--neutral-border); color: var(--neutral-muted); }
+    .peak-hours strong { color: var(--neutral-text); }
+    body[data-theme="dark"] .subtle-disclosure,
+    body[data-theme="dark"] .gps-row,
+    body[data-theme="dark"] .field input,
+    body[data-theme="dark"] .field select,
+    body[data-theme="dark"] .module-field input,
+    body[data-theme="dark"] .module-field textarea,
+    body[data-theme="dark"] .module-field select { color: var(--neutral-text); background: var(--dominant-elevated); border-color: var(--neutral-border); }
+    body[data-theme="dark"] .advertencia-socavon { color: var(--danger-text); background: var(--danger-bg); border-color: var(--danger-border); }
+    body[data-theme="dark"] .risk-disclaimer { color: var(--neutral-text); background: var(--accent-soft); }
+    body[data-theme="dark"] .footer-exposicion { color: var(--neutral-text); background: var(--neutral-surface); }
+    @media (max-width: 767px) {
+      .container-main { padding: .8rem 1rem; gap: 1rem; }
+      .container-main > .bloque-seccion { padding: 1.2rem; }
+      #sec-inicio { display: flex; justify-content: flex-start; }
+      .panorama-hero { flex: 0 0 auto; grid-template-columns: 1fr; gap: 1rem; }
+      .panorama-art-cell, .section-lead .section-art, .route-lead .section-art { display: none; }
+      .quick-steps { grid-template-columns: 1fr; gap: .4rem; }
+      .step-chip { min-height: 0; padding: .7rem .2rem; }
+      .verified-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem 1rem; }
+      .section-lead, .route-lead { grid-template-columns: 1fr; gap: .75rem; }
+      .study-grid { grid-template-columns: 1fr; }
+      .project-overview, .project-team-list { grid-template-columns: 1fr; }
+      .project-team { grid-column: auto; }
+      .project-hero { display: block; }
+      .project-art { position: absolute; right: .5rem; bottom: .25rem; width: 130px; opacity: .18; }
+      .project-hero-copy { max-width: 75%; }
+      .header-inner { padding: .7rem 1rem; }
+      .nav-tabs { order: 3; width: 100%; justify-content: center; overflow: visible; flex-wrap: wrap; }
+      .tab-btn { white-space: nowrap; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .project-hero { animation: none; }
+    }
+
+  </style>
+</head>
+<body>
+  <!-- Fondo gráfico adaptativo con identidad geométrica vial de Venustiano Carranza -->
+  <div class="scenic-backdrop"></div>
+  <div id="section-backdrop" aria-hidden="true"></div>
+  <svg class="scenic-svg-art" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+    <defs>
+      <linearGradient id="roadGlow" x1="0%" y1="100%" x2="100%" y2="0%">
+        <stop offset="0%" stop-color="#172536" stop-opacity="0.65"/>
+        <stop offset="55%" stop-color="#1E3048" stop-opacity="0.35"/>
+        <stop offset="100%" stop-color="#F59E0B" stop-opacity="0.18"/>
+      </linearGradient>
+      <pattern id="isoGrid" width="72" height="42" patternUnits="userSpaceOnUse">
+        <path d="M 36 0 L 72 21 L 36 42 L 0 21 Z" fill="none" stroke="#94A3B8" stroke-opacity="0.08" stroke-width="1"/>
+      </pattern>
+    </defs>
+    <rect width="1440" height="900" fill="url(#isoGrid)" />
+    <polygon points="180,900 1440,260 1440,420 560,900" fill="url(#roadGlow)" />
+    <line x1="365" y1="900" x2="1440" y2="340" stroke="#F59E0B" stroke-opacity="0.28" stroke-width="4" stroke-dasharray="22 20" />
+    <circle cx="1160" cy="210" r="95" fill="none" stroke="#F59E0B" stroke-opacity="0.18" stroke-width="1.5" />
+    <circle cx="1160" cy="210" r="46" fill="none" stroke="#F59E0B" stroke-opacity="0.28" stroke-width="1.5" stroke-dasharray="6 6" />
+    <circle cx="1160" cy="210" r="5" fill="#F59E0B" fill-opacity="0.65" />
+    <circle cx="240" cy="640" r="130" fill="none" stroke="#94A3B8" stroke-opacity="0.12" stroke-width="1.5" />
+  </svg>
+
+  <header>
+    <div class="header-inner">
+      <a href="#sec-inicio" class="brand">
+        <img src="/static/img/logo.png" alt="Logo Vialidad Carranza" class="brand-logo-img" width="54" height="54">
+        <div>
+          <span class="brand-title">VIALIDAD</span>
+          <span class="brand-subtitle">CARRANZA</span>
+          <span class="brand-tagline">MANTENIENDO TU CIUDAD EN MOVIMIENTO</span>
+        </div>
+      </a>
+
+      <nav class="nav-tabs" aria-label="Navegación principal">
+        <a href="#sec-inicio" class="tab-btn active" data-nav="sec-inicio" style="text-decoration:none;">Panorama</a>
+        <a href="#sec-acerca" class="tab-btn" data-nav="sec-acerca" style="text-decoration:none;">El proyecto</a>
+        <a href="#sec-reporte" class="tab-btn" data-nav="sec-reporte" style="text-decoration:none;">Reportar</a>
+        <a href="#sec-prioridad" class="tab-btn" data-nav="sec-prioridad" style="text-decoration:none;">Prioridad</a>
+        <a href="#sec-ruta" class="tab-btn" data-nav="sec-ruta" style="text-decoration:none;">Rutas y cuadrillas</a>
+        <a href="#sec-finanzas" class="tab-btn" data-nav="sec-finanzas" style="text-decoration:none;">Transparencia</a>
+      </nav>
+
+      <button type="button" class="btn-theme-toggle" id="btnToggleTema" onclick="alternarTema()" aria-label="Cambiar a modo oscuro" title="Cambiar a modo oscuro" aria-pressed="false">
+        <svg id="iconoTemaSvg" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M20.9 13A9 9 0 0 1 11 3.1 9 9 0 1 0 20.9 13Z"/>
+        </svg>
+        <span id="lblTemaTexto">Oscuro</span>
+      </button>
+    </div>
+  </header>
+
+  <main class="container-main">
+
+    <!-- ======================================================================
+         BLOQUE 1: PORTADA (HERO) + REPORTE CON BÚSQUEDA DE CALLES Y MAPA PIN
+         ====================================================================== -->
+    <section id="sec-inicio" class="bloque-seccion inicio-grid reveal-block is-visible">
+      <div class="panorama-hero">
+      <div class="inicio-copy">
+        <span class="hero-eyebrow">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>
+          Panorama vial · Alcaldía Venustiano Carranza
+        </span>
+        <h1>Calles más seguras, atención más oportuna</h1>
+        <p>
+          Consulta el estado de la atención vial, reporta un bache y conoce cómo se organizan las cuadrillas en Venustiano Carranza.
+        </p>
+
+        <div style="display:flex; gap:0.85rem; flex-wrap:wrap;">
+          <a href="#sec-reporte" class="btn-amber">
+            Reportar un bache
+          </a>
+          <a href="#sec-prioridad" class="btn-outline-light">
+            Ver agenda de atención
+          </a>
+        </div>
+
+      </div>
+
+      <div class="panorama-art-cell" aria-hidden="true">
+        <svg class="section-art" viewBox="0 0 420 210" role="img" aria-label="Ilustración de una intersección urbana">
+          <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M22 154h376M205 18v174" stroke="#E2E8F0" stroke-width="34"/>
+            <path d="M22 154h376M205 18v174" stroke="#94A3B8" stroke-width="1.5" stroke-dasharray="8 10"/>
+            <path d="M92 154v-28h29v28m177 0v-28h29v28M205 62h-32v29m32-29h32v29" stroke="#0F172A" stroke-width="2"/>
+            <path d="M54 154v-35h25v35m262 0v-35h25v35" stroke="#0F766E" stroke-width="2"/>
+            <path d="M186 43l19-14 19 14m-19-14v30" stroke="#0F766E" stroke-width="2"/>
+            <circle cx="205" cy="154" r="7" fill="#0F766E" stroke="#FFFFFF" stroke-width="3"/>
+          </g>
+        </svg>
+      </div>
+      </div>
+
+      <div class="quick-steps">
+        <div class="step-chip">
+          <strong>1. Ubica la calle</strong>
+          <span>Escribe cualquier vialidad de VC o marca el punto en el mapa.</span>
+        </div>
+        <div class="step-chip">
+          <strong>2. Describe el daño</strong>
+          <span>Elige la opción que mejor lo representa.</span>
+        </div>
+        <div class="step-chip">
+          <strong>3. Da seguimiento</strong>
+          <span>Consulta los avances con tu folio.</span>
+        </div>
+      </div>
+
+      <div class="verified-kpis" aria-label="Resumen histórico verificado">
+        <div class="verified-kpi"><strong>413</strong><span>Reportes históricos (*0311 Locatel)</span></div>
+        <div class="verified-kpi"><strong>289</strong><span>Pendientes de atención</span></div>
+        <div class="verified-kpi"><strong>124</strong><span>Atendidos</span></div>
+        <div class="verified-kpi"><strong>740</strong><span>Intervenciones proyectadas al año</span></div>
+      </div>
+
+    </section>
+
+    <section id="sec-acerca" class="bloque-seccion reveal-block" aria-labelledby="tituloProyecto">
+      <div class="project-hero">
+        <div class="project-hero-copy">
+          <h2 id="tituloProyecto">El proyecto</h2>
+          <p>Una propuesta digital para organizar reportes de baches y apoyar una planeación más clara de la atención vial en Venustiano Carranza.</p>
+        </div>
+        <svg class="project-art" viewBox="0 0 300 160" aria-hidden="true">
+          <path class="project-road" d="M22 124h256M166 24v112" />
+          <path class="project-lane" d="M22 124h256M166 24v112" />
+          <path class="project-route" d="M44 124V88h72V54h82v38h58" />
+          <path class="project-pin" d="M199 24c-12 0-22 10-22 22 0 17 22 37 22 37s22-20 22-37c0-12-10-22-22-22Z" />
+          <circle cx="199" cy="46" r="6" fill="var(--accent)" />
+          <circle cx="44" cy="124" r="5" fill="var(--accent)" />
+          <circle cx="256" cy="92" r="5" fill="var(--accent)" />
+        </svg>
+      </div>
+      <div class="project-overview">
+        <article class="project-card">
+          <h3>¿Qué es Vialidad Carranza?</h3>
+          <p>Es una plataforma informativa que reúne reportes de baches y muestra datos útiles para conocer su ubicación y estado.</p>
+        </article>
+        <article class="project-card objective">
+          <h3>Objetivo</h3>
+          <p>Apoyar la priorización y planeación de reparaciones según la ubicación y urgencia de cada reporte, los recursos disponibles, el tráfico y el clima, cuidando la seguridad de las cuadrillas.</p>
+        </article>
+        <article class="project-card">
+          <h3>¿Cómo ayuda?</h3>
+          <p>Organiza la información para facilitar la revisión de los reportes y planear recorridos y tiempos de atención con mayor claridad.</p>
+        </article>
+        <article class="project-card project-team">
+          <h3>Integrantes · Equipo 6</h3>
+          <ul class="project-team-list">
+            <li>García Andrade Eidan David</li>
+            <li>Hernández Calderón Danna Kimberly</li>
+            <li>Ortiz Villaseñor Axel</li>
+          </ul>
+        </article>
+      </div>
+    </section>
+
+    <section id="sec-reporte" class="bloque-seccion reveal-block" aria-labelledby="tituloReporte">
+      <div class="section-lead">
+      <div class="section-heading">
+        <h2 id="tituloReporte">Reportar un bache</h2>
+        <p>Indica la ubicación y el tipo de daño. El mapa muestra el punto seleccionado antes de enviar el reporte.</p>
+      </div>
+      <svg class="section-art" viewBox="0 0 420 150" role="img" aria-label="Pin de ubicación sobre una retícula urbana">
+        <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M45 25v100M95 25v100M145 25v100M195 25v100M245 25v100M295 25v100M345 25v100M395 25v100M25 35h370M25 75h370M25 115h370" stroke="#E2E8F0" stroke-width="1.5"/>
+          <path d="M25 95h112l42-46h92" stroke="#94A3B8" stroke-width="3" stroke-dasharray="6 7"/>
+          <path d="M210 50c-18 0-32 14-32 32 0 25 32 52 32 52s32-27 32-52c0-18-14-32-32-32Z" fill="#CCFBF1" stroke="#0F766E" stroke-width="3"/>
+          <circle cx="210" cy="82" r="9" fill="#0F766E" stroke="#FFFFFF" stroke-width="3"/>
+        </g>
+      </svg>
+      </div>
+      <div class="report-box">
+        <h2>Ubica el daño</h2>
+        <p class="sub">Selecciona el daño visual y escribe la calle o toca el mapa para ubicarlo</p>
+
+        <div class="gps-row">
+          <span><strong>Ubicación marcada:</strong> <span id="lblUbicacion">Av. Fray Servando Teresa de Mier (19.4192, -99.1135)</span></span>
+          <button type="button" class="btn-dark" style="padding:0.4rem 0.75rem; font-size:0.78rem;" onclick="usarMiGPS()">Usar mi GPS</button>
+        </div>
+        <p class="study-note">Validación inteligente de reportes cercanos: evita registros duplicados en un radio de 10 metros. También puedes <a id="enlaceGoogleMaps" href="https://www.google.com/maps?q=19.4192,-99.1135" target="_blank" rel="noopener">abrir la ubicación en Google Maps</a>.</p>
+
+        <form action="/reportar-ciudadano" method="POST" enctype="multipart/form-data">
+          <input type="hidden" id="latInput" name="latitud" value="19.4192">
+          <input type="hidden" id="lonInput" name="longitud" value="-99.1135">
+
+          <label style="font-size:0.84rem; font-weight:700;">¿Cómo se ve el bache? (Toca una de las 5 opciones):</label>
+          <div class="bache-selector-5">
+            <label class="bache-card" id="bcard1" onclick="elegirBache(1)">
+              <input type="radio" name="nivel_bache" value="1" required>
+              <img src="/static/img/1p.jpeg" alt="1. Grieta" class="bache-foto" width="120" height="80">
+              <span class="bache-lbl">1. Grieta</span>
+              <span class="bache-sub">Fisura leve</span>
+            </label>
+
+            <label class="bache-card" id="bcard2" onclick="elegirBache(2)">
+              <input type="radio" name="nivel_bache" value="2" required>
+              <img src="/static/img/2p.jpeg" alt="2. Chico" class="bache-foto" width="120" height="80">
+              <span class="bache-lbl">2. Chico</span>
+              <span class="bache-sub">Hoyo pequeño</span>
+            </label>
+
+            <label class="bache-card sel-3" id="bcard3" onclick="elegirBache(3)">
+              <input type="radio" name="nivel_bache" value="3" checked required>
+              <img src="/static/img/3p.jpeg" alt="3. Mediano" class="bache-foto" width="120" height="80">
+              <span class="bache-lbl">3. Mediano</span>
+              <span class="bache-sub">Con grava</span>
+            </label>
+
+            <label class="bache-card" id="bcard4" onclick="elegirBache(4)">
+              <input type="radio" name="nivel_bache" value="4" required>
+              <img src="/static/img/4p.jpeg" alt="4. Profundo" class="bache-foto" width="120" height="80">
+              <span class="bache-lbl">4. Profundo</span>
+              <span class="bache-sub">Golpea llanta</span>
+            </label>
+
+            <label class="bache-card" id="bcard5" onclick="elegirBache(5)">
+              <input type="radio" name="nivel_bache" value="5" required>
+              <img src="/static/img/5p.jpeg" alt="5. Cráter" class="bache-foto" width="120" height="80">
+              <span class="bache-lbl">5. Cráter</span>
+              <span class="bache-sub">Riesgo alto</span>
+            </label>
+          </div>
+
+          <div class="form-grid-2">
+            <div class="field">
+              <label for="inputCorredorCiudadano">Calle, Avenida o Colonia de Venustiano Carranza:</label>
+              <input
+                type="text"
+                id="inputCorredorCiudadano"
+                name="corredor"
+                list="vialidadesVC"
+                value="Av. Fray Servando Teresa de Mier (Sede Alcaldía)"
+                placeholder="Escribe cualquier calle o elige de la lista..."
+                oninput="seleccionarVialidadDesdeTexto(this.value)"
+                required
+              >
+              <datalist id="vialidadesVC">
+                <option value="Av. Fray Servando Teresa de Mier (Sede Alcaldía)"></option>
+                <option value="Calz. Ignacio Zaragoza (Metro Gómez Farías)"></option>
+                <option value="Calz. Ignacio Zaragoza (Metro Zaragoza / Pantitlán)"></option>
+                <option value="Circuito Interior / Blvd. Puerto Aéreo"></option>
+                <option value="Eje 1 Norte Av. Hangares (Acceso AICM T1)"></option>
+                <option value="Eje 1 Norte Fuerza Aérea Mexicana"></option>
+                <option value="Eje 1 Norte Av. del Trabajo (Morelos / Tepito)"></option>
+                <option value="Eje 2 Norte Canal del Norte"></option>
+                <option value="Eje 3 Oriente Av. Ing. Eduardo Molina"></option>
+                <option value="Eje 2 Oriente Av. Congreso de la Unión"></option>
+                <option value="Eje 1 Oriente Av. Anillo de Circunvalación (La Merced)"></option>
+                <option value="Eje 3 Sur Av. Morelos / Añil (Magdalena Mixhuca)"></option>
+                <option value="Av. Oceanía (Metro Romero Rubio / Deportivo Oceanía)"></option>
+                <option value="Viaducto Río de la Piedad (Col. Puebla / Jamaica)"></option>
+                <option value="Av. Cecilio Robelo (Hospital General Balbuena)"></option>
+                <option value="Av. Genaro García (Jardín Balbuena)"></option>
+                <option value="Av. del Taller (Jardín Balbuena / Álvaro Obregón)"></option>
+                <option value="Av. Francisco del Paso y Troncoso"></option>
+                <option value="Av. Jesús Galindo y Villa"></option>
+                <option value="Calle Norte 172 / Pensador Mexicano"></option>
+                <option value="Av. Tahel / Peñón de los Baños"></option>
+                <option value="Calz. de la Viga / Lorenzo Boturini"></option>
+                <option value="Av. H. Congreso de la Unión / Penitenciaría"></option>
+                <option value="Colonia Moctezuma 1a y 2a Sección"></option>
+                <option value="Colonia Romero Rubio / Aquiles Serdán"></option>
+                <option value="Colonia Federal / Adolfo López Mateos"></option>
+              </datalist>
+            </div>
+
+            <div class="field">
+              <label>Entorno Cercano:</label>
+              <select name="entorno">
+                <option value="escuela_hosp" selected>Escuela u Hospital</option>
+                <option value="avenida">Avenida principal / Metro</option>
+                <option value="colonia">Calle de colonia</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="subtle-disclosure" id="bloqueMapaYDetalles">
+            <button type="button" class="subtle-disclosure-toggle" id="btnToggleMapaDetalles" aria-expanded="false" aria-controls="panelMapaYDetalles">
+              <span>Ajustar punto exacto en el mapa o agregar foto</span>
+              <span class="disclosure-pill">
+                <span id="txtToggleMapaDetalles">Ver más</span>
+                <span class="disclosure-chevron" aria-hidden="true">▾</span>
+              </span>
+            </button>
+            <div class="subtle-disclosure-body" id="panelMapaYDetalles">
+              <div class="subtle-disclosure-inner">
+                <div class="mini-mapa-picker-wrap">
+                  <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.4rem;">
+                    <span style="font-size:0.78rem; font-weight:700; color:var(--accent);">
+                      Toca o arrastra el marcador en el mapa para fijar el punto exacto:
+                    </span>
+                    <span style="font-size:0.73rem; color:var(--neutral-muted);" id="lblCoordsMini">19.41920, -99.11350</span>
+                  </div>
+                  <div id="mapaSelectorCiudadano"></div>
+                </div>
+
+                <div class="report-extra-fields">
+                  <div class="module-field">
+                    <label for="notasReporteCiudadano">¿Quieres agregar algún detalle? (opcional)</label>
+                    <textarea id="notasReporteCiudadano" name="notas" rows="3" maxlength="500" placeholder="Por ejemplo: está junto a una coladera o en el cruce peatonal."></textarea>
+                  </div>
+                  <div class="module-field">
+                    <label>Fotografía del bache (opcional)</label>
+                    <label class="photo-dropzone" for="fotoReporteCiudadano" id="dropzoneFotoCiudadano">
+                      <span style="font-size:0.82rem; font-weight:700; color:var(--neutral-text);">Toca para subir o tomar foto</span>
+                      <span class="upload-hint" id="nombreArchivoFoto">JPG, PNG o WEBP · Máx. 8 MB</span>
+                      <input id="fotoReporteCiudadano" name="foto_reporte" type="file" accept="image/jpeg,image/png,image/webp">
+                    </label>
+                    <div class="photo-preview-box" id="previewFotoBox">
+                      <img id="previewFotoImg" alt="Vista previa del bache reportado">
+                      <button type="button" class="btn-remove-photo" id="btnQuitarFoto">Quitar</button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <button type="submit" class="btn-amber" style="width:100%; font-size:1rem;">
+            Enviar Reporte de Bache
+          </button>
+        </form>
+      </div>
+    </section>
+
+    <!-- BLOQUE NUEVO: CONSULTA PÚBLICA DEL FOLIO -->
+    <section id="sec-prioridad" class="bloque-seccion reveal-block" aria-labelledby="tituloSeguimiento">
+      <div class="section-lead">
+      <div class="section-heading">
+        <h2>Agenda y prioridad de atención</h2>
+        <p>Orden de atención por nivel de urgencia y seguridad vial, con atención especial a escuelas, hospitales y avenidas principales.</p>
+      </div>
+      <svg class="section-art" viewBox="0 0 420 150" role="img" aria-label="Corredores viales conectando escuela, hospital y transporte">
+        <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M35 105h350M72 105l86-58 96 58 94-58" stroke="#94A3B8" stroke-width="3"/>
+          <path d="M73 105l85-58h96" stroke="#0F766E" stroke-width="3" stroke-dasharray="7 7"/>
+          <path d="M45 39h52v40H45zM56 39V25h30v14m-22 40V61h14v18" stroke="#0F172A" stroke-width="2"/>
+          <path d="M180 87h48V47h-48zM204 57v20m-10-10h20" stroke="#0F766E" stroke-width="3"/>
+          <rect x="319" y="27" width="48" height="50" rx="8" stroke="#0F172A" stroke-width="2"/><path d="M331 43h24m-24 13h24m-24 13h16" stroke="#94A3B8" stroke-width="2"/>
+          <circle cx="72" cy="105" r="6" fill="#0F766E"/><circle cx="204" cy="105" r="6" fill="#0F766E"/><circle cx="343" cy="105" r="6" fill="#0F766E"/>
+        </g>
+      </svg>
+      </div>
+      <div class="study-grid" aria-label="Mediciones de campo de 40 baches">
+        <article class="study-item"><strong>Chico · 37.5%</strong><p>54 × 43 × 4.1 cm<br>Volumen promedio: 0.0102 m³</p></article>
+        <article class="study-item"><strong>Mediano · 42.5%</strong><p>96 × 71 × 6.4 cm<br>Volumen promedio: 0.0407 m³</p></article>
+        <article class="study-item"><strong>Grande · 20.0%</strong><p>186 × 110 × 7.1 cm<br>Volumen promedio: 0.1393 m³</p></article>
+      </div>
+      <p class="study-note">Clasificación basada en una muestra de 40 mediciones en campo.</p>
+      <div class="panel-card" style="margin-bottom:1.5rem;">
+        <h3>Orden de atención por urgencia y seguridad vial</h3>
+        <p class="module-muted">Se considera la cercanía a 98 escuelas y hospitales, además de los corredores Zaragoza, Circuito Interior y Eje 1 Norte.</p>
+        <ul class="orden-lista" id="listaOrdenadaRuta"></ul>
+      </div>
+      <div class="panel-card">
+        <div class="module-intro">
+          <div class="section-heading">
+            <h2 id="tituloSeguimiento">Consulta el avance de tu reporte</h2>
+            <p>Escribe el folio que recibiste al reportar. Podrás ver el estado disponible y los movimientos registrados.</p>
+          </div>
+        </div>
+        <div class="module-card">
+          <form id="formConsultaFolio" class="module-form-row" autocomplete="off">
+            <div class="module-field">
+              <label for="inputFolioConsulta">Folio de reporte</label>
+              <input id="inputFolioConsulta" name="folio" type="text" placeholder="Ejemplo: VC-101" maxlength="30" required>
+            </div>
+            <button class="module-button" type="submit">Consultar folio</button>
+          </form>
+          <div id="mensajeConsultaFolio" class="module-message" role="status" aria-live="polite"></div>
+          <article id="resultadoConsultaFolio" class="tracking-result" aria-live="polite">
+            <div style="display:flex; justify-content:space-between; gap:1rem; flex-wrap:wrap; align-items:flex-start;">
+              <div><span class="module-muted">Folio</span><h3 id="folioResultado" style="font-size:1.2rem;">—</h3><p id="calleResultado" class="module-muted"></p></div>
+              <span id="estadoResultado" class="pill-estado">Sin consultar</span>
+            </div>
+            <div class="report-extra-fields" style="margin-top:1rem;">
+              <div><span class="module-muted">Clasificación</span><strong id="nivelResultado" style="display:block;">—</strong></div>
+              <div><span class="module-muted">Última actualización</span><strong id="fechaResultado" style="display:block;">—</strong></div>
+            </div>
+            <div id="fotoResultadoWrap" style="display:none; margin-top:.8rem;"><a id="fotoResultadoLink" href="#" target="_blank" rel="noopener">Ver fotografía del reporte</a></div>
+            <h3 style="margin-top:1.2rem;">Historial de atención</h3>
+            <div id="historialResultado" class="tracking-timeline"></div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================================================================
+         BLOQUE 2: DEMOSTRACIÓN PRINCIPAL EN VIVO (SOLO CLIMA SUPERIOR)
+         ====================================================================== -->
+    <section id="sec-ruta" class="bloque-seccion reveal-block">
+      <div class="panel-card">
+        <div class="section-lead route-lead">
+          <div class="section-heading" style="margin-bottom:0;">
+            <h2>Rutas y planeación de cuadrillas</h2>
+            <p>Rutas óptimas de traslado evitando tráfico y horas pico. La jornada se organiza según el clima, los tiempos de reparación y la capacidad del equipo.</p>
+          </div>
+
+          <svg class="section-art" viewBox="0 0 420 150" role="img" aria-label="Ruta sugerida con paradas de mantenimiento y clima despejado">
+            <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M36 115h348M63 115V84h69v31m80 0V60h74v55m55 0V91h47v24" stroke="#E2E8F0" stroke-width="2"/>
+              <path d="M42 92c35-42 58 24 94-7s55-27 79-2 58 21 85-12 44-14 75 5" stroke="#0F766E" stroke-width="4" stroke-dasharray="7 8"/>
+              <circle cx="42" cy="92" r="7" fill="#0F766E"/><circle cx="136" cy="85" r="7" fill="#0F766E"/><circle cx="215" cy="83" r="7" fill="#0F766E"/><circle cx="375" cy="76" r="7" fill="#0F766E"/>
+              <circle cx="338" cy="34" r="13" stroke="#0F172A" stroke-width="2"/><path d="M338 14v-7m0 54v-7m20-20h7m-54 0h7m34-14 5-5m-38 38 5-5m0-28-5-5m38 38-5-5" stroke="#94A3B8" stroke-width="2"/>
+            </g>
+          </svg>
+
+          <div class="live-status-group">
+            <div class="live-pill" title="Clima detectado automáticamente en Venustiano Carranza">
+              <div class="icon-badge-lg" id="pillClimaIconoBox">
+                <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/>
+                </svg>
+              </div>
+              <div class="live-pill-text">
+                <strong id="pillClimaEstado">Clima: 21°C · Nublado</strong>
+                <span><span class="live-dot"></span><span id="pillClimaProb">Prob. lluvia: 10%</span></span>
+              </div>
+            </div>
+
+            <div class="live-pill" title="Porcentaje estimado de tráfico en las avenidas de la ruta">
+              <div class="icon-badge-lg" id="pillTraficoIconoBox">
+                <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2"/>
+                  <circle cx="7" cy="17" r="2"/>
+                  <path d="M9 17h6"/>
+                  <circle cx="17" cy="17" r="2"/>
+                </svg>
+              </div>
+              <div class="live-pill-text">
+                <strong id="pillTraficoEstado">Tráfico: 35% (Moderado)</strong>
+                <span><span class="live-dot"></span><span id="pillTraficoSub">En tiempo real · Zona VC</span></span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div id="bannerReprogramar" class="alerta-reprogramar"></div>
+
+        <div class="peak-hours" aria-label="Horarios de tránsito y ventana recomendada de reparación">
+          <span><strong>Mayor afluencia por la mañana:</strong> 06:30 a 09:30 hrs</span>
+          <span><strong>Mayor afluencia por la tarde-noche:</strong> 18:00 a 21:00 hrs</span>
+          <span><strong>Ventana recomendada de bacheo:</strong> 11:00 a 16:00 hrs</span>
+        </div>
+
+        <div class="meta-banner">
+          <div class="meta-box">
+            <div class="k-title">META DIARIA DE ATENCIÓN</div>
+            <div class="k-big" id="lblMetaTexto">1 / 6 baches</div>
+            <div class="progress-track">
+              <div class="progress-fill" id="barraMeta"></div>
+            </div>
+          </div>
+
+          <div class="meta-box">
+            <div class="k-title">TIEMPO APROXIMADO DE RUTA</div>
+            <div class="k-big" id="lblTiempoRuta">0 min</div>
+            <div class="k-note" id="lblParadasCount">0 paradas ordenadas hoy</div>
+          </div>
+
+          <div class="meta-box">
+            <div class="k-title">DISTANCIA Y MATERIAL</div>
+            <div class="k-big" id="lblDistanciaVial">0.0 km</div>
+            <div class="k-note" id="lblTipoTrazado">Calculando calles...</div>
+          </div>
+
+          <div class="meta-box">
+            <div class="k-title">PUNTOS QUE REQUIEREN REVISIÓN</div>
+            <div class="k-big" id="lblAlertasSocavon" style="color:var(--danger);">0 puntos</div>
+            <div class="k-note" id="lblAsfaltoSub">Condiciones favorables: --%</div>
+          </div>
+        </div>
+
+        <div class="ruta-layout">
+          <div class="mapa-wrapper">
+            <div id="mapaCarranza"></div>
+
+            <div class="mapa-leyenda-visual">
+              <div class="leyenda-item">
+                <span class="leyenda-icono-box" style="background:#0B121C; color:#FFFFFF; border:2px solid #F59E0B;">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/>
+                  </svg>
+                </span>
+                <span>Base de salida</span>
+              </div>
+
+              <div class="leyenda-item">
+                <span class="leyenda-icono-box" style="background:#F59E0B; color:#0B121C; border:2px solid #0B121C;">1·2</span>
+                <span>Orden de atención</span>
+              </div>
+
+              <div class="leyenda-item">
+                <span class="leyenda-icono-box" style="background:rgba(239,68,68,0.18); color:var(--danger); border:2px solid var(--danger);">
+                  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/>
+                  </svg>
+                </span>
+                <span>Se puede convertir en socavón</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="study-note">Los tiempos y recorridos se actualizan con los reportes disponibles, las condiciones del clima y el tráfico estimado.</div>
+        </div>
+      </div>
+    </section>
+
+
+
+    <!-- BLOQUE NUEVO: CENTRO DE INTELIGENCIA FINANCIERA Y RIESGO VIAL -->
+    <section id="sec-finanzas" class="bloque-seccion reveal-block" aria-labelledby="tituloFinanzas">
+      <div class="panel-card">
+        <div class="module-intro">
+          <div class="section-lead">
+          <div class="section-heading">
+            <h2 id="tituloFinanzas">Transparencia y ahorro presupuestal</h2>
+            <p>Estimación preventiva de ahorro y presupuesto municipal, con una comparación sencilla entre reparar a tiempo y atender daños posteriores.</p>
+          </div>
+          <svg class="section-art" viewBox="0 0 420 150" role="img" aria-label="Balance entre gasto preventivo y ahorro presupuestal">
+            <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M210 27v86m-86 0h172m-86-86-94 24m94-24 94 24" stroke="#0F172A" stroke-width="3"/>
+              <path d="m103 51-33 48h66l-33-48Zm214 0-33 48h66l-33-48Z" stroke="#0F766E" stroke-width="2.5"/>
+              <path d="M70 99c5 12 61 12 66 0m148 0c5 12 61 12 66 0" stroke="#94A3B8" stroke-width="2"/>
+              <path d="M172 124h76" stroke="#0F172A" stroke-width="3"/>
+              <circle cx="210" cy="27" r="7" fill="#0F766E"/>
+            </g>
+          </svg>
+          </div>
+          <div class="risk-disclaimer">
+            <strong>Nota:</strong> son estimaciones de referencia basadas en el estudio proporcionado; no representan pagos realizados ni compromisos presupuestales aprobados.
+          </div>
+        </div>
+
+        <div class="module-stat-row" aria-live="polite">
+          <div class="module-stat-box"><div class="module-muted">Registros abiertos en el sistema</div><div class="module-stat" id="finActivos">—</div><div class="module-stat-label">Conteo de la aplicación, separado del histórico</div></div>
+          <div class="module-stat-box"><div class="module-muted">Daños viales evitables estimados</div><div class="module-stat" id="finSiniestros">—</div><div class="module-stat-label">Estimación orientativa</div></div>
+          <div class="module-stat-box"><div class="module-muted">Estimación preventiva del sistema</div><div class="module-stat risk-kpi-accent" id="finProvision">—</div><div class="module-stat-label">Según los registros actuales</div></div>
+          <div class="module-stat-box"><div class="module-muted">Costo de reparación estimado</div><div class="module-stat" id="finPreventivo">—</div><div class="module-stat-label">Cálculo para los registros actuales</div></div>
+        </div>
+
+        <div class="module-card" style="margin:1.5rem 0;">
+          <h3>Referencia del estudio: 289 baches pendientes</h3>
+            <p>El monto preventivo estimado es de <strong>$632,690.31 MXN</strong> y contempla <strong>34 incidentes viales evitables</strong>.</p>
+          <div class="study-grid">
+            <div class="study-item"><strong>$3,514 MXN</strong><p>Reparación preventiva de un bache grande con mezcla polimérica.</p></div>
+            <div class="study-item"><strong>$8,763 MXN</strong><p>Daño e indemnización esperados por bache grande sin atender.</p></div>
+            <div class="study-item"><strong>Más de 59%</strong><p>Ahorro estimado al reparar preventivamente.</p></div>
+          </div>
+          <p class="study-note">Son estimaciones de planeación basadas en el estudio; no representan pagos realizados ni una obligación contable reconocida.</p>
+        </div>
+
+        <div class="module-grid" style="margin-top:1rem;">
+          <article class="module-card module-span-8">
+            <h3>Registros por tamaño y costo estimado</h3>
+            <p class="module-muted" style="margin-bottom:.8rem;">Resumen de los reportes activos que tiene cargados la aplicación.</p>
+            <div class="module-table-wrap">
+              <table class="module-table">
+                <thead><tr><th>Tamaño</th><th>Reportes abiertos</th><th>Daños evitables estimados</th><th>Profundidad promedio</th><th>Estimación de atención</th></tr></thead>
+                <tbody id="tablaActuarial"><tr><td colspan="5">Cargando el resumen de reportes…</td></tr></tbody>
+              </table>
+            </div>
+          </article>
+          <article class="module-card module-span-4">
+            <h3>Participación de baches grandes</h3>
+            <p class="module-muted">Porcentaje de la estimación actual asociado a baches grandes.</p>
+            <div class="module-stat" id="finConcentracionGrandes">—</div>
+            <div class="risk-bar"><span id="barraRiesgoGrandes" style="width:0%;"></span></div>
+            <div class="risk-legend"><span><i class="risk-dot" style="background:#DCA63B;"></i>Chicos</span><span><i class="risk-dot" style="background:#E58A35;"></i>Medianos</span><span><i class="risk-dot" style="background:#DC6B48;"></i>Grandes</span></div>
+            <p id="notaConcentracionGrandes" class="module-muted" style="margin-top:.9rem;">El indicador se actualizará con los registros activos.</p>
+          </article>
+
+          <article class="module-card module-span-6">
+            <h3>Proyección anual de atención</h3>
+            <p class="module-muted">El estudio proyecta 740 intervenciones durante el año.</p>
+            <div class="module-stat risk-kpi-accent" id="finProvisionDictamen">$632,690.31</div>
+            <div class="module-stat-row" style="grid-template-columns:repeat(2,minmax(0,1fr)); margin-top:.8rem;">
+              <div class="module-stat-box"><div class="module-muted">Incidentes viales evitables</div><strong id="finSiniestrosDictamen">34</strong></div>
+              <div class="module-stat-box"><div class="module-muted">Estimación para baches grandes</div><strong>$508,243.56</strong></div>
+            </div>
+            <p class="module-muted" style="margin-top:.8rem;">La referencia de planeación estima $1,620,037.47 MXN y 87.13 daños viales evitables.</p>
+          </article>
+
+          <article class="module-card module-span-6">
+            <h3>Explorar otro volumen de reportes</h3>
+            <p class="module-muted">Calcula una referencia proporcional para apoyar la planeación.</p>
+            <div class="module-form-row" style="margin-top:1rem;">
+              <div class="module-field"><label for="inputEscenarioBaches">Número de reportes por atender</label><input id="inputEscenarioBaches" type="number" min="0" max="100000" value="740" step="1"></div>
+              <button class="module-button" id="btnCalcularEscenario" type="button">Calcular</button>
+            </div>
+            <div class="module-stat" id="resultadoEscenarioProvision">$1,620,037.47</div>
+            <div class="module-muted">Presupuesto estimado del escenario</div>
+            <p id="resultadoEscenarioSiniestros" class="module-muted" style="margin-top:.35rem;">87.13 incidentes viales evitables estimados.</p>
+          </article>
+
+          <article class="module-card module-span-12" style="padding:1rem 1.2rem;">
+            <div class="subtle-disclosure" id="bloqueComoSeCalcula" style="margin-bottom:0; border:none; background:transparent;">
+              <button type="button" class="subtle-disclosure-toggle" id="btnToggleComoSeCalcula" aria-expanded="false" aria-controls="panelComoSeCalcula" style="padding:0.2rem 0;">
+                <div>
+                  <strong style="font-size:0.95rem; display:block;">¿Cómo se calcula el ahorro preventivo?</strong>
+                  <span id="estadoCargaFinanzas" class="module-muted" role="status" style="font-size:0.78rem;">Conectando con los registros de Vialidad Carranza…</span>
+                </div>
+                <span class="disclosure-pill">
+                  <span id="txtToggleComoSeCalcula">Ver más</span>
+                  <span class="disclosure-chevron" aria-hidden="true">▾</span>
+                </span>
+              </button>
+              <div class="subtle-disclosure-body" id="panelComoSeCalcula">
+                <div class="subtle-disclosure-inner" style="padding-left:0; padding-right:0;">
+                  <ul class="plain-guide-list">
+                    <li><strong>El tamaño importa:</strong> los baches más profundos o anchos pueden causar daños a vehículos y elevar el riesgo vial.</li>
+                    <li><strong>Estimación por medidas:</strong> cada reporte se agrupa por tamaño para comparar los costos de atenderlo con los posibles daños por dejarlo abierto.</li>
+                    <li><strong>Ahorro preventivo:</strong> reparar a tiempo puede reducir el gasto frente a atender daños vehiculares posteriores.</li>
+                  </ul>
+                </div>
+              </div>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+
+    <!-- ======================================================================
+         BLOQUE 3: DIRECTORIO DE ATENCIÓN Y EMERGENCIA VIAL
+         ====================================================================== -->
+    <section id="sec-emergencia" class="bloque-seccion reveal-block">
+      <div class="panel-card">
+        <div class="section-heading">
+          <h2>Directorio de Atención y Emergencia Vial</h2>
+          <p>Canales oficiales de respuesta inmediata según el nivel de riesgo detectado en la vía pública.</p>
+        </div>
+
+        <div class="emergencia-grid">
+          <div class="emergencia-card critica">
+            <div class="emergencia-top">
+              <div class="emergencia-icon">
+                <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/>
+                </svg>
+              </div>
+              <div>
+                <div class="emergencia-titulo">¿PELIGRO INMEDIATO?</div>
+                <p class="emergencia-desc">Alguien herido, auto caído o calle a punto de hundirse.</p>
+              </div>
+            </div>
+            <div class="emergencia-nums">
+              <a href="tel:911" class="tel-link">
+                <span>911</span>
+                <span class="badge-call">Llamar ahora →</span>
+              </a>
+            </div>
+          </div>
+
+          <div class="emergencia-card critica">
+            <div class="emergencia-top">
+              <div class="emergencia-icon">
+                <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>
+                </svg>
+              </div>
+              <div>
+                <div class="emergencia-titulo">¿RIESGO PARA PROTECCIÓN CIVIL?</div>
+                <p class="emergencia-desc">Socavón grande o pavimento que se hunde.</p>
+              </div>
+            </div>
+            <div class="emergencia-nums">
+              <a href="tel:5556832222" class="tel-link">
+                <span>55 5683 2222</span>
+                <span class="badge-call">SGIRPC CDMX →</span>
+              </a>
+            </div>
+          </div>
+
+          <div class="emergencia-card preventiva">
+            <div class="emergencia-top">
+              <div class="emergencia-icon">
+                <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/>
+                </svg>
+              </div>
+              <div>
+                <div class="emergencia-titulo">¿BACHE O SOCAVÓN SIN PELIGRO?</div>
+                <p class="emergencia-desc">Reporte general con folio de seguimiento ciudadano.</p>
+              </div>
+            </div>
+            <div class="emergencia-nums">
+              <a href="tel:*0311" class="tel-link">
+                <span>*0311</span>
+                <span class="badge-call">Línea directa →</span>
+              </a>
+              <a href="tel:5556581111" class="tel-link">
+                <span>55 5658 1111</span>
+                <span class="badge-call">Locatel →</span>
+              </a>
+            </div>
+          </div>
+
+          <div class="emergencia-card preventiva">
+            <div class="emergencia-top">
+              <div class="emergencia-icon">
+                <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/>
+                </svg>
+              </div>
+              <div>
+                <div class="emergencia-titulo">¿HAY AGUA O HUMEDAD CERCA?</div>
+                <p class="emergencia-desc">Fugas y filtraciones subterráneas que causan baches.</p>
+              </div>
+            </div>
+            <div class="emergencia-nums">
+              <a href="tel:*426" class="tel-link">
+                <span>*426</span>
+                <span class="badge-call">H2O / SACMEX →</span>
+              </a>
+            </div>
+          </div>
+
+          <div class="emergencia-card local">
+            <div class="emergencia-top">
+              <div class="emergencia-icon">
+                <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="4" y="2" width="16" height="20" rx="2" ry="2"/><path d="M9 22v-4h6v4"/><path d="M8 6h.01"/><path d="M16 6h.01"/><path d="M12 6h.01"/><path d="M12 10h.01"/><path d="M12 14h.01"/><path d="M16 10h.01"/><path d="M16 14h.01"/><path d="M8 10h.01"/><path d="M8 14h.01"/>
+                </svg>
+              </div>
+              <div>
+                <div class="emergencia-titulo">ATENCIÓN LOCAL</div>
+                <p class="emergencia-desc">Alcaldía Venustiano Carranza · Servicios Urbanos.</p>
+              </div>
+            </div>
+            <div class="emergencia-nums">
+              <a href="tel:5557649400" class="tel-link">
+                <span>55 5764 9400</span>
+                <span class="badge-call">Conmutador VC →</span>
+              </a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================================================================
+         BLOQUE 4: PORTAL DE TRABAJADORES Y MATERIAL UTILIZADO EN BACHEO
+         ====================================================================== -->
+    <section id="sec-trabajadores" class="bloque-seccion reveal-block">
+      <div class="panel-card">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:1rem; margin-bottom:1.5rem;">
+          <div class="section-heading" style="margin-bottom:0;">
+            <h2>Portal Exclusivo de Trabajadores</h2>
+            <p>Inicia sesión con tu cuadrilla y turno para desplegar la carpeta del día, registrar el material utilizado y subir evidencias.</p>
+          </div>
+          <div id="barraSesionActiva" class="seccion-oculta" style="display:flex; align-items:center; gap:0.75rem;">
+            <span style="font-size:0.86rem; font-weight:700; color:var(--success);">● Sesión activa: <span id="lblNombreTrabajadorActivo"></span></span>
+            <button type="button" class="btn-dark" style="padding:0.45rem 0.85rem; font-size:0.8rem;" onclick="cerrarSesionTrabajador()">Cerrar Sesión</button>
+          </div>
+        </div>
+
+        <div id="vistaLoginTrabajador" class="login-card">
+          <h3>Acceso de Cuadrilla</h3>
+          <p style="text-align:center; font-size:0.84rem; color:var(--neutral-muted); margin-bottom:1.25rem;">
+            Ingresa tus datos de cuadrilla y turno para abrir la carpeta de asistencia diaria.
+          </p>
+
+          <div id="msgErrorLogin" class="login-error">Nombre de trabajador o contraseña incorrectos.</div>
+
+          <form onsubmit="validarAccesoTrabajador(event)">
+            <div class="field" style="margin-bottom:0.9rem;">
+              <label>Nombre de Trabajador / Usuario:</label>
+              <input type="text" id="inputUsuarioTrab" placeholder="Ej. cuadrilla1" required>
+            </div>
+            <div class="form-grid-2" style="margin-bottom:0.9rem;">
+              <div class="field">
+                <label>Cuadrilla Asignada:</label>
+                <select id="inputCuadrillaTrab">
+                  <option value="Cuadrilla Centro 1">Cuadrilla Centro 1</option>
+                  <option value="Brigada Norte (AICM)">Brigada Norte (AICM)</option>
+                  <option value="Brigada Sur (Balbuena)">Brigada Sur (Balbuena)</option>
+                  <option value="Supervisión General VC">Supervisión General VC</option>
+                </select>
+              </div>
+              <div class="field">
+                <label>Turno de Trabajo:</label>
+                <select id="inputTurnoTrab">
+                  <option value="Matutino (07:00 - 15:00)">Matutino (07:00 - 15:00)</option>
+                  <option value="Vespertino (14:00 - 22:00)">Vespertino (14:00 - 22:00)</option>
+                  <option value="Nocturno (22:00 - 06:00)">Nocturno (22:00 - 06:00)</option>
+                </select>
+              </div>
+            </div>
+            <div class="field" style="margin-bottom:1.15rem;">
+              <label>Contraseña:</label>
+              <input type="password" id="inputPassTrab" placeholder="••••••••" required>
+            </div>
+            <button type="submit" class="btn-amber" style="width:100%;">Ingresar y Abrir Carpeta del Día</button>
+          </form>
+
+          <p style="text-align:center; font-size:0.78rem; color:var(--neutral-muted); margin-top:0.95rem;">
+            Usuarios de prueba: <strong>cuadrilla1</strong> / <strong>vc2027</strong> o <strong>supervisor</strong> / <strong>obra2027</strong>
+          </p>
+        </div>
+
+        <div id="vistaPanelTrabajador" class="seccion-oculta">
+          <div class="carpeta-cuadrilla-box">
+            <div class="carpeta-header">
+              <div class="carpeta-titulo">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#F59E0B" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/>
+                </svg>
+                <div>
+                  <strong style="font-size:0.98rem; display:block; line-height:1.2;">Carpeta de Cuadrillas del Día (Personal y Turnos)</strong>
+                  <span style="font-size:0.78rem; color:#CBD5E1;">Lista de trabajadores que registraron actividad hoy en Venustiano Carranza</span>
+                </div>
+              </div>
+              <span class="carpeta-badge-fecha" id="lblFechaCarpeta">Jornada de hoy</span>
+            </div>
+
+            <div class="carpeta-lista-personal" id="listaAsistenciaDia">
+              <div style="font-size:0.84rem; color:var(--neutral-muted);">Cargando lista del personal...</div>
+            </div>
+          </div>
+
+          <div class="trabajadores-grid">
+            <form action="/brigada/registrar-bache" method="POST" enctype="multipart/form-data" style="background:var(--neutral-bg); border:1px solid var(--neutral-border); border-radius:16px; padding:1.45rem;">
+              <input type="hidden" name="trabajador_autorizado" id="hiddenTrabUsuario">
+              <input type="hidden" name="password_autorizada" id="hiddenTrabPass">
+
+              <h3 style="font-size:1.05rem; font-weight:700; margin-bottom:1rem;">Subir Datos Completos, Material Utilizado y Evidencia</h3>
+
+              <div class="field" style="margin-bottom:0.85rem;">
+                <label>Calle, Cruce o Avenida:</label>
+                <input type="text" name="corredor" list="vialidadesVC" placeholder="Escribe o selecciona la calle de Venustiano Carranza..." required>
+              </div>
+
+              <div class="form-grid-2">
+                <div class="field">
+                  <label>Latitud:</label>
+                  <input type="number" step="0.00001" name="latitud" id="trabLat" value="19.42850" required>
+                </div>
+                <div class="field">
+                  <label>Longitud:</label>
+                  <input type="number" step="0.00001" name="longitud" id="trabLon" value="-99.09800" required>
+                </div>
+              </div>
+
+              <div class="form-grid-2">
+                <div class="field">
+                  <label>Nivel Visual:</label>
+                  <select name="nivel_bache">
+                    <option value="1">1. Grieta Superficial</option>
+                    <option value="2">2. Bache Chico</option>
+                    <option value="3" selected>3. Bache Mediano</option>
+                    <option value="4">4. Bache Profundo</option>
+                    <option value="5">5. Cráter / Riesgo Alto</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label>Estatus del Trabajo:</label>
+                  <select name="estado">
+                    <option value="Pendiente">Pendiente</option>
+                    <option value="En Ruta">En Ruta</option>
+                    <option value="Reparado" selected>Reparado (Bache terminado)</option>
+                  </select>
+                </div>
+              </div>
+
+              <!-- Nuevo selector específico de material utilizado por la cuadrilla -->
+              <div class="field" style="margin-bottom:0.85rem;">
+                <label>Material Utilizado para el Bache:</label>
+                <select name="material_usado" required>
+                  <option value="Mezcla asfáltica en caliente + emulsión" selected>Mezcla asfáltica en caliente + emulsión</option>
+                  <option value="Mezcla asfáltica en frío (bacheo rápido)">Mezcla asfáltica en frío (bacheo rápido)</option>
+                  <option value="Concreto hidráulico MR-42">Concreto hidráulico MR-42</option>
+                  <option value="Base hidráulica (tepetate/grava) + carpeta asfáltica">Base hidráulica (tepetate/grava) + carpeta asfáltica</option>
+                  <option value="Sellador asfáltico elastomérico para grietas">Sellador asfáltico elastomérico para grietas</option>
+                </select>
+              </div>
+
+              <div style="display:grid; grid-template-columns:repeat(3, 1fr); gap:0.7rem; margin-bottom:0.85rem;">
+                <div class="field">
+                  <label>Largo (cm):</label>
+                  <input type="number" name="largo_cm" value="120" min="5" required>
+                </div>
+                <div class="field">
+                  <label>Ancho (cm):</label>
+                  <input type="number" name="ancho_cm" value="80" min="5" required>
+                </div>
+                <div class="field">
+                  <label>Profundidad (cm):</label>
+                  <input type="number" step="0.5" name="profundidad_cm" value="7" min="0.5" required>
+                </div>
+              </div>
+
+              <div class="field" style="margin-bottom:0.85rem;">
+                <label>Observaciones de la Cuadrilla:</label>
+                <input type="text" name="notas" placeholder="Ej. Bache sellado y compactado, tránsito liberado">
+              </div>
+
+              <div class="upload-evidencia-box">
+                <label style="display:block; font-size:0.82rem; font-weight:700; color:var(--neutral-text); margin-bottom:0.4rem;">
+                  Foto del bache ya terminado (Evidencia de cierre):
+                </label>
+                <input type="file" name="foto_evidencia" id="inputFotoEvidencia" accept="image/*" onchange="previsualizarEvidencia(this)" style="font-size:0.82rem; width:100%;">
+                <img id="previewEvidenciaImg" class="preview-evidencia-img" alt="Vista previa del bache terminado">
+              </div>
+
+              <button type="submit" class="btn-amber" style="width:100%; font-size:0.95rem;">
+                Guardar Registro y Evidencia
+              </button>
+            </form>
+
+            <div style="overflow-x:auto;">
+              <table class="tabla-baches">
+                <thead>
+                  <tr>
+                    <th>Folio</th>
+                    <th>Ubicación / Terreno</th>
+                    <th>Medidas / Material Utilizado</th>
+                    <th>Urgencia / Alerta</th>
+                    <th>Evidencia</th>
+                    <th>Estatus</th>
+                  </tr>
+                </thead>
+                <tbody id="cuerpoTablaTrabajadores">
+                  <tr><td colspan="6">Cargando registros...</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================================================================
+         BLOQUE 5: NUEVA VENTANA EXPLICATIVA DEL PROYECTO (INTRODUCCIÓN, OBJETIVO E IDEAS CLAVE)
+         ====================================================================== -->
+    <template id="sec-proyecto">
+      <div class="panel-card">
+        <div class="section-heading">
+          <h2>Fundamento del Proyecto: Vialidad Carranza</h2>
+          <p>Síntesis conceptual, objetivo operativo e ideas clave que sustentan esta plataforma de gestión vial.</p>
+        </div>
+
+        <div class="proyecto-doc-grid">
+          <div class="doc-bloque">
+            <h3>Vialidad Carranza</h3>
+            <p>
+              <strong>Vialidad Carranza</strong> reúne los reportes vecinales y el trabajo de las cuadrillas para facilitar la atención de daños en calles de la Alcaldía Venustiano Carranza.
+            </p>
+          </div>
+
+          <div class="doc-bloque">
+            <h3>Objetivo General</h3>
+            <p>
+              Atender los reportes de manera ordenada, cuidar la seguridad vial y ayudar a las cuadrillas a planear su jornada de acuerdo con el clima, el tránsito y el tiempo disponible.
+            </p>
+          </div>
+        </div>
+
+        <h3 style="font-size:1.12rem; font-weight:700; margin-bottom:1rem; color:var(--neutral-text);">En qué ayuda el servicio</h3>
+        <div class="ideas-clave-grid">
+          <div class="idea-card">
+            <span class="idea-num">01</span>
+            <h4>Reporte sencillo</h4>
+            <p>Permite ubicar el daño en el mapa, describir su tamaño y adjuntar una fotografía.</p>
+          </div>
+
+          <div class="idea-card">
+            <span class="idea-num">02</span>
+            <h4>Atención preventiva</h4>
+            <p>Ayuda a reconocer puntos que requieren revisión, especialmente cuando hay humedad, drenaje o tránsito cercano.</p>
+          </div>
+
+          <div class="idea-card">
+            <span class="idea-num">03</span>
+            <h4>Rutas y cuadrillas</h4>
+            <p>Ordena las paradas por urgencia y cercanía a escuelas, hospitales y avenidas principales.</p>
+          </div>
+
+          <div class="idea-card">
+            <span class="idea-num">04</span>
+            <h4>Seguimiento claro</h4>
+            <p>El folio permite consultar los avances registrados y, cuando existe, la evidencia de reparación.</p>
+          </div>
+
+          <div class="idea-card">
+            <span class="idea-num">05</span>
+            <h4>Planeación del presupuesto</h4>
+            <p>Compara el costo estimado de reparar a tiempo con los posibles gastos por daños vehiculares. Las cifras son orientativas.</p>
+          </div>
+          <div class="idea-card">
+            <span class="idea-num">06</span>
+            <h4>Seguimiento por Folio</h4>
+            <p>Permite consultar el estado disponible de una incidencia y los movimientos que el sistema haya registrado, sin exponer datos personales del ciudadano.</p>
+          </div>
+          </div>
+        </div>
+      </div>
+    </template>
+
+  </main>
+
+  <!-- ========================================================================
+      CIERRE LIMPIO PARA EXPOSICIÓN ESCOLAR (AÑO 2026 Y EQUIPO ACTUALIZADO)
+       ======================================================================== -->
+  <footer class="footer-exposicion">
+    <div class="footer-inner">
+      <div class="footer-col">
+        <h3>Vialidad Carranza · Resumen del Proyecto</h3>
+        <p>
+          Servicio de consulta y reporte para apoyar la atención de baches y el trabajo de las cuadrillas en la Alcaldía Venustiano Carranza.
+        </p>
+      </div>
+
+      <div class="footer-col">
+        <h3>Equipo de Desarrollo</h3>
+        <ul>
+          <li><strong>Hernández Calderón Danna Kimberly</strong> · Análisis y verificación de información vial</li>
+          <li><strong>García Andrade Eidan David</strong> · Coordinación de la plataforma</li>
+          <li><strong>Ortiz Villaseñor Axel</strong> · Documentación y revisión</li>
+        </ul>
+      </div>
+
+      <div class="footer-col">
+        <h3>Fuentes consultadas</h3>
+        <ul>
+          <li>Datos abiertos de la Ciudad de México sobre agua, drenaje y hundimientos.</li>
+          <li>Atlas de Riesgos de la Ciudad de México.</li>
+          <li>OpenStreetMap, para consultar calles y recorridos.</li>
+          <li>Open-Meteo, para consultar las condiciones meteorológicas.</li>
+          <li>Estudio presupuestal de referencia proporcionado para este proyecto.</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="footer-bottom">
+      <span>Licenciatura en Ciencia de Datos para Negocios · UNRC (Unidad Académica GAM)</span>
+      <span>Prototipo Académico y Cívico · 2026</span>
+    </div>
+  </footer>
+
+  <script>
+    let mapaCarranza = null;
+    let capaRuta = null;
+    let lineaRuta = null;
+
+    let mapaSelectorCiudadano = null;
+    let marcadorBacheUsuario = null;
+
+    const COORDENADAS_VIALIDADES_VC = {
+      "Av. Fray Servando Teresa de Mier (Sede Alcaldía)": [19.4192, -99.1135],
+      "Calz. Ignacio Zaragoza (Metro Gómez Farías)": [19.4158, -99.0902],
+      "Calz. Ignacio Zaragoza (Metro Zaragoza / Pantitlán)": [19.4136, -99.0772],
+      "Circuito Interior / Blvd. Puerto Aéreo": [19.4270, -99.0955],
+      "Eje 1 Norte Av. Hangares (Acceso AICM T1)": [19.4352, -99.0885],
+      "Eje 1 Norte Fuerza Aérea Mexicana": [19.4368, -99.0965],
+      "Eje 1 Norte Av. del Trabajo (Morelos / Tepito)": [19.4435, -99.1245],
+      "Eje 2 Norte Canal del Norte": [19.4465, -99.1170],
+      "Eje 3 Oriente Av. Ing. Eduardo Molina": [19.4310, -99.1150],
+      "Eje 2 Oriente Av. Congreso de la Unión": [19.4265, -99.1215],
+      "Eje 1 Oriente Av. Anillo de Circunvalación (La Merced)": [19.4258, -99.1268],
+      "Eje 3 Sur Av. Morelos / Añil (Magdalena Mixhuca)": [19.4065, -99.1045],
+      "Av. Oceanía (Metro Romero Rubio / Deportivo Oceanía)": [19.4442, -99.0932],
+      "Viaducto Río de la Piedad (Col. Puebla / Jamaica)": [19.4085, -99.0865],
+      "Av. Cecilio Robelo (Hospital General Balbuena)": [19.4235, -99.1148],
+      "Av. Genaro García (Jardín Balbuena)": [19.4165, -99.1065],
+      "Av. del Taller (Jardín Balbuena / Álvaro Obregón)": [19.4125, -99.1155],
+      "Av. Francisco del Paso y Troncoso": [19.4188, -99.1112],
+      "Av. Jesús Galindo y Villa": [19.4198, -99.1038],
+      "Calle Norte 172 / Pensador Mexicano": [19.4418, -99.0852],
+      "Av. Tahel / Peñón de los Baños": [19.4392, -99.0805],
+      "Calz. de la Viga / Lorenzo Boturini": [19.4168, -99.1242],
+      "Av. H. Congreso de la Unión / Penitenciaría": [19.4345, -99.1205],
+      "Colonia Moctezuma 1a y 2a Sección": [19.4318, -99.0985],
+      "Colonia Romero Rubio / Aquiles Serdán": [19.4410, -99.0978],
+      "Colonia Federal / Adolfo López Mateos": [19.4245, -99.0860]
+    };
+
+    let estadoTiempoReal = {
+      lluviaReal: false,
+      probLluviaPct: 10,
+      probTraficoPct: 35,
+      tempC: 21,
+      tipoIconoClima: 'nublado',
+      textoClima: 'Parcialmente nublado'
+    };
+
+    const SVG_CLIMA = {
+      sol: `<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>`,
+      nublado: `<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/></svg>`,
+      lluvia: `<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242"/><path d="M16 14v6"/><path d="M8 14v6"/><path d="M12 16v6"/></svg>`,
+      tormenta: `<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M6 16.326A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 .5 8.973"/><path d="m13 12-3 5h4l-3 5"/></svg>`
+    };
+
+    const SVG_TRAFICO = {
+      fluido: `<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2"/><circle cx="7" cy="17" r="2"/><path d="M9 17h6"/><circle cx="17" cy="17" r="2"/></svg>`,
+      alto: `<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2" width="12" height="20" rx="3"/><circle cx="12" cy="7" r="1.5" fill="currentColor"/><circle cx="12" cy="12" r="1.5"/><circle cx="12" cy="17" r="1.5"/></svg>`
+    };
+
+    /* Alternar entre Modo Claro y Modo Oscuro con un solo botón */
+    function alternarTema() {
+      const temaSiguiente = document.body.dataset.theme === 'dark' ? 'light' : 'dark';
+      document.body.dataset.theme = temaSiguiente;
+      localStorage.setItem('vc_tema', temaSiguiente);
+      actualizarBotonTema(temaSiguiente);
+    }
+
+    function actualizarBotonTema(tema) {
+      const esOscuro = tema === 'dark';
+      const lbl = document.getElementById('lblTemaTexto');
+      const icono = document.getElementById('iconoTemaSvg');
+      const boton = document.getElementById('btnToggleTema');
+      const accion = esOscuro ? 'claro' : 'oscuro';
+      lbl.textContent = esOscuro ? 'Claro' : 'Oscuro';
+      boton.setAttribute('aria-label', `Cambiar a modo ${accion}`);
+      boton.setAttribute('title', `Cambiar a modo ${accion}`);
+      boton.setAttribute('aria-pressed', String(esOscuro));
+      if (esOscuro) {
+        icono.innerHTML = `<circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/>`;
+      } else {
+        icono.innerHTML = `<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>`;
+      }
+    }
+
+    function inicializarTema() {
+      const preferenciaGuardada = localStorage.getItem('vc_tema');
+      const temaAnterior = localStorage.getItem('vc_tema_oscuro');
+      const prefiereOscuro = window.matchMedia('(prefers-color-scheme: dark)').matches;
+      const tema = preferenciaGuardada || (temaAnterior === '1' ? 'dark' : temaAnterior === '0' ? 'light' : prefiereOscuro ? 'dark' : 'light');
+      document.body.dataset.theme = tema;
+      actualizarBotonTema(tema);
+    }
+
+    function actualizarCoordenadasEnUI(lat, lon, etiquetaOpcional) {
+      const latNum = Number(lat);
+      const lonNum = Number(lon);
+      const latStr = latNum.toFixed(5);
+      const lonStr = lonNum.toFixed(5);
+
+      document.getElementById('latInput').value = latStr;
+      document.getElementById('lonInput').value = lonStr;
+      document.getElementById('trabLat').value = latStr;
+      document.getElementById('trabLon').value = lonStr;
+      document.getElementById('lblCoordsMini').textContent = `${latStr}, ${lonStr}`;
+
+      const nombreCalle = etiquetaOpcional || document.getElementById('inputCorredorCiudadano').value || 'Punto seleccionado';
+      document.getElementById('lblUbicacion').textContent = `${nombreCalle} (${latStr}, ${lonStr})`;
+      document.getElementById('enlaceGoogleMaps').href = `https://www.google.com/maps?q=${latStr},${lonStr}`;
+
+      if (mapaSelectorCiudadano && marcadorBacheUsuario) {
+        marcadorBacheUsuario.setLatLng([latNum, lonNum]);
+        mapaSelectorCiudadano.setView([latNum, lonNum], 15);
+      }
+    }
+
+    function seleccionarVialidadDesdeTexto(texto) {
+      const limpio = texto.trim();
+      if (COORDENADAS_VIALIDADES_VC[limpio]) {
+        const [lat, lon] = COORDENADAS_VIALIDADES_VC[limpio];
+        actualizarCoordenadasEnUI(lat, lon, limpio);
+      } else {
+        const latActual = document.getElementById('latInput').value;
+        const lonActual = document.getElementById('lonInput').value;
+        document.getElementById('lblUbicacion').textContent = `${limpio || 'Ubicación personalizada'} (${latActual}, ${lonActual})`;
+      }
+    }
+
+        function inicializarDesplegablesYFoto() {
+      const btnMapa = document.getElementById('btnToggleMapaDetalles');
+      const bloqueMapa = document.getElementById('bloqueMapaYDetalles');
+      const txtMapa = document.getElementById('txtToggleMapaDetalles');
+
+      if (btnMapa && bloqueMapa) {
+        btnMapa.addEventListener('click', () => {
+          const abierto = bloqueMapa.classList.toggle('is-open');
+          btnMapa.setAttribute('aria-expanded', String(abierto));
+          if (txtMapa) txtMapa.textContent = abierto ? 'Ver menos' : 'Ver más';
+          if (abierto && mapaSelectorCiudadano) {
+            setTimeout(() => {
+              mapaSelectorCiudadano.invalidateSize();
+            }, 320);
+          }
+        });
+      }
+
+      const btnCalc = document.getElementById('btnToggleComoSeCalcula');
+      const bloqueCalc = document.getElementById('bloqueComoSeCalcula');
+      const txtCalc = document.getElementById('txtToggleComoSeCalcula');
+
+      if (btnCalc && bloqueCalc) {
+        btnCalc.addEventListener('click', () => {
+          const abierto = bloqueCalc.classList.toggle('is-open');
+          btnCalc.setAttribute('aria-expanded', String(abierto));
+          if (txtCalc) txtCalc.textContent = abierto ? 'Ver menos' : 'Ver más';
+        });
+      }
+
+      const inputFoto = document.getElementById('fotoReporteCiudadano');
+      const previewBox = document.getElementById('previewFotoBox');
+      const previewImg = document.getElementById('previewFotoImg');
+      const nombreArchivo = document.getElementById('nombreArchivoFoto');
+      const btnQuitar = document.getElementById('btnQuitarFoto');
+
+      if (inputFoto && previewBox && previewImg) {
+        inputFoto.addEventListener('change', () => {
+          const archivo = inputFoto.files && inputFoto.files[0];
+          if (!archivo) return;
+          if (nombreArchivo) nombreArchivo.textContent = archivo.name;
+          const lector = new FileReader();
+          lector.onload = (e) => {
+            previewImg.src = e.target.result;
+            previewBox.classList.add('has-image');
+          };
+          lector.readAsDataURL(archivo);
+        });
+      }
+
+      if (btnQuitar && inputFoto && previewBox) {
+        btnQuitar.addEventListener('click', () => {
+          inputFoto.value = '';
+          previewImg.src = '';
+          previewBox.classList.remove('has-image');
+          if (nombreArchivo) nombreArchivo.textContent = 'JPG, PNG o WEBP · Máx. 8 MB';
+        });
+      }
+    }
+
+    function inicializarMapaSelectorCiudadano() {
+      const contenedor = document.getElementById('mapaSelectorCiudadano');
+      if (!contenedor || mapaSelectorCiudadano) return;
+
+      const inicioCoord = [19.4192, -99.1135];
+      mapaSelectorCiudadano = L.map('mapaSelectorCiudadano').setView(inicioCoord, 14);
+      L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        maxZoom: 19,
+        attribution: '&copy; OpenStreetMap | Alcaldía VC'
+      }).addTo(mapaSelectorCiudadano);
+
+      const iconoPinUsuario = L.divIcon({
+        className: '',
+        html: `<div style="width:28px; height:28px; border-radius:50%; background:#F59E0B; border:3px solid #0B121C; box-shadow:0 3px 10px rgba(0,0,0,0.5); display:flex; align-items:center; justify-content:center; color:#0B121C; font-weight:900; font-size:13px;">●</div>`,
+        iconSize: [28, 28],
+        iconAnchor: [14, 14]
+      });
+
+      marcadorBacheUsuario = L.marker(inicioCoord, {
+        draggable: true,
+        icon: iconoPinUsuario
+      }).addTo(mapaSelectorCiudadano);
+
+      marcadorBacheUsuario.on('dragend', function(e) {
+        const pos = e.target.getLatLng();
+        actualizarCoordenadasEnUI(pos.lat, pos.lng);
+      });
+
+      mapaSelectorCiudadano.on('click', function(e) {
+        actualizarCoordenadasEnUI(e.latlng.lat, e.latlng.lng);
+      });
+    }
+
+    function inicializarScrollYObservadores() {
+      const bloques = document.querySelectorAll('.reveal-block');
+
+      const revealObs = new IntersectionObserver((entries) => {
+        entries.forEach(entry => {
+          if (entry.isIntersecting) {
+            entry.target.classList.add('is-visible');
+          }
+        });
+      }, { threshold: 0.08 });
+
+      bloques.forEach(b => revealObs.observe(b));
+    }
+
+    function activarSeccion(id, { actualizarHistorial = true, desplazar = true } = {}) {
+      const secciones = [...document.querySelectorAll('.container-main > .bloque-seccion')];
+      const seccionActiva = secciones.find(seccion => seccion.id === id);
+      if (!seccionActiva) return;
+
+      secciones.forEach(seccion => {
+        const activa = seccion === seccionActiva;
+        seccion.hidden = !activa;
+        seccion.setAttribute('aria-hidden', String(!activa));
+        seccion.classList.toggle('is-visible', activa);
+        if (!activa) seccion.scrollTop = 0;
+      });
+
+      document.querySelectorAll('.nav-tabs .tab-btn').forEach(enlace => {
+        const activa = enlace.dataset.nav === id;
+        enlace.classList.toggle('active', activa);
+        if (activa) enlace.setAttribute('aria-current', 'page');
+        else enlace.removeAttribute('aria-current');
+      });
+      document.body.dataset.section = id;
+      seccionActiva.scrollTop = 0;
+
+      if (actualizarHistorial && window.location.hash !== `#${id}`) {
+        window.history.pushState({ seccion: id }, '', `#${id}`);
+      }
+      if (desplazar) window.scrollTo({ top: 0, behavior: 'smooth' });
+
+      window.setTimeout(() => {
+        if (id === 'sec-reporte' && mapaSelectorCiudadano) mapaSelectorCiudadano.invalidateSize();
+        if (id === 'sec-ruta' && mapaCarranza) mapaCarranza.invalidateSize();
+      }, 260);
+    }
+
+    function inicializarPestanas() {
+      document.addEventListener('click', evento => {
+        const enlace = evento.target.closest('a[href^="#sec-"]');
+        if (!enlace) return;
+        const id = enlace.getAttribute('href').slice(1);
+        const destino = document.getElementById(id);
+        if (!destino || !destino.matches('.container-main > .bloque-seccion')) return;
+        evento.preventDefault();
+        activarSeccion(id);
+      });
+
+      window.addEventListener('popstate', () => {
+        const id = window.location.hash.slice(1);
+        const existe = [...document.querySelectorAll('.container-main > .bloque-seccion')].some(seccion => seccion.id === id);
+        activarSeccion(existe ? id : 'sec-inicio', { actualizarHistorial: false });
+      });
+
+      const hashInicial = window.location.hash.slice(1);
+      const existe = [...document.querySelectorAll('.container-main > .bloque-seccion')].some(seccion => seccion.id === hashInicial);
+      activarSeccion(existe ? hashInicial : 'sec-inicio', { actualizarHistorial: false, desplazar: false });
+    }
+
+    function elegirBache(n) {
+      [1, 2, 3, 4, 5].forEach(i => {
+        const el = document.getElementById('bcard' + i);
+        el.className = 'bache-card' + (i === n ? ' sel-' + n : '');
+      });
+    }
+
+    function previsualizarEvidencia(input) {
+      const img = document.getElementById('previewEvidenciaImg');
+      if (input.files && input.files[0]) {
+        const reader = new FileReader();
+        reader.onload = function(e) {
+          img.src = e.target.result;
+          img.style.display = 'block';
+        };
+        reader.readAsDataURL(input.files[0]);
+      } else {
+        img.style.display = 'none';
+      }
+    }
+
+    function usarMiGPS() {
+      const lbl = document.getElementById('lblUbicacion');
+      lbl.textContent = 'Detectando ubicación GPS...';
+      if ('geolocation' in navigator) {
+        navigator.geolocation.getCurrentPosition(
+          pos => {
+            actualizarCoordenadasEnUI(pos.coords.latitude, pos.coords.longitude, 'Ubicación GPS exacta');
+          },
+          () => {
+            actualizarCoordenadasEnUI(19.4192, -99.1135, 'Av. Fray Servando (Alcaldía VC)');
+          }
+        );
+      }
+    }
+
+    async function validarAccesoTrabajador(e) {
+      e.preventDefault();
+      const usuario = document.getElementById('inputUsuarioTrab').value;
+      const pass = document.getElementById('inputPassTrab').value;
+      const cuadrilla = document.getElementById('inputCuadrillaTrab').value;
+      const turno = document.getElementById('inputTurnoTrab').value;
+      const errBox = document.getElementById('msgErrorLogin');
+
+      const formData = new FormData();
+      formData.append('nombre_trabajador', usuario);
+      formData.append('password_trabajador', pass);
+      formData.append('cuadrilla_trabajador', cuadrilla);
+      formData.append('turno_trabajador', turno);
+
+      const res = await fetch('/api/login-trabajador', { method: 'POST', body: formData });
+      const data = await res.json();
+
+      if (data.ok) {
+        errBox.style.display = 'none';
+        sessionStorage.setItem('vc_trab_user', usuario);
+        sessionStorage.setItem('vc_trab_pass', pass);
+        mostrarPanelTrabajador(usuario, pass);
+        await actualizarRutaYMeta();
+      } else {
+        errBox.style.display = 'block';
+      }
+    }
+
+    function verificarSesionGuardada() {
+      const u = sessionStorage.getItem('vc_trab_user');
+      const p = sessionStorage.getItem('vc_trab_pass');
+      if (u && p) {
+        mostrarPanelTrabajador(u, p);
+      }
+    }
+
+    function mostrarPanelTrabajador(u, p) {
+      document.getElementById('vistaLoginTrabajador').classList.add('seccion-oculta');
+      document.getElementById('vistaPanelTrabajador').classList.remove('seccion-oculta');
+      document.getElementById('barraSesionActiva').classList.remove('seccion-oculta');
+      document.getElementById('lblNombreTrabajadorActivo').textContent = u;
+      document.getElementById('hiddenTrabUsuario').value = u;
+      document.getElementById('hiddenTrabPass').value = p;
+    }
+
+    function cerrarSesionTrabajador() {
+      sessionStorage.removeItem('vc_trab_user');
+      sessionStorage.removeItem('vc_trab_pass');
+      document.getElementById('vistaLoginTrabajador').classList.remove('seccion-oculta');
+      document.getElementById('vistaPanelTrabajador').classList.add('seccion-oculta');
+      document.getElementById('barraSesionActiva').classList.add('seccion-oculta');
+    }
+
+    function inicializarMapaSiNoExiste() {
+      if (mapaCarranza) return;
+      mapaCarranza = L.map('mapaCarranza').setView([19.4235, -99.1030], 14);
+      L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        maxZoom: 19,
+        attribution: '&copy; OpenStreetMap | Vialidad Carranza'
+      }).addTo(mapaCarranza);
+
+      capaRuta = L.layerGroup().addTo(mapaCarranza);
+
+      mapaCarranza.on('click', function(e) {
+        actualizarCoordenadasEnUI(e.latlng.lat, e.latlng.lng, 'Punto marcado en mapa');
+      });
+    }
+
+    function interpretarCodigoClima(code, precipitacionMm) {
+      const llueveAhora = (
+        precipitacionMm > 0.1 ||
+        (code >= 51 && code <= 67) ||
+        (code >= 80 && code <= 82) ||
+        code >= 95
+      );
+      if (llueveAhora) {
+        if (code >= 95) return { tipo: 'tormenta', texto: 'Tormenta en la zona', llueve: true };
+        return { tipo: 'lluvia', texto: 'Lluvia en la zona', llueve: true };
+      }
+      if (code === 0) return { tipo: 'sol', texto: 'Despejado', llueve: false };
+      return { tipo: 'nublado', texto: 'Parcialmente nublado', llueve: false };
+    }
+
+    function calcularPorcentajeTraficoActual(lluviaActiva) {
+      const ahora = new Date();
+      const hora = ahora.getHours() + (ahora.getMinutes() / 60.0);
+      const dia = ahora.getDay();
+      let pct = 28;
+
+      if (dia >= 1 && dia <= 5) {
+        if (hora >= 7.0 && hora <= 9.5) pct = 84;
+        else if (hora >= 13.5 && hora <= 15.5) pct = 68;
+        else if (hora >= 18.0 && hora <= 20.5) pct = 86;
+        else if (hora >= 10.0 && hora < 18.0) pct = 52;
+        else pct = 22;
+      } else {
+        if (hora >= 12.0 && hora <= 19.0) pct = 46;
+        else pct = 20;
+      }
+
+      if (lluviaActiva) {
+        pct = Math.min(96, pct + 14);
+      }
+      return Math.round(pct);
+    }
+
+    function describirNivelTrafico(pct) {
+      if (pct >= 70) return { tipo: 'alto', etiqueta: `${pct}% (Alto)`, detalle: 'Tránsito lento en avenidas' };
+      if (pct >= 42) return { tipo: 'fluido', etiqueta: `${pct}% (Moderado)`, detalle: 'Flujo constante en zona VC' };
+      return { tipo: 'fluido', etiqueta: `${pct}% (Fluido)`, detalle: 'Vialidades despejadas' };
+    }
+
+    function pintarIndicadoresEnTiempoReal() {
+      const st = estadoTiempoReal;
+      const boxClima = document.getElementById('pillClimaIconoBox');
+      boxClima.innerHTML = SVG_CLIMA[st.tipoIconoClima] || SVG_CLIMA.nublado;
+      document.getElementById('pillClimaEstado').textContent = `Clima: ${st.tempC}°C · ${st.textoClima}`;
+      document.getElementById('pillClimaProb').textContent = `Prob. lluvia: ${st.probLluviaPct}%`;
+
+      const infoTraf = describirNivelTrafico(st.probTraficoPct);
+      const boxTraf = document.getElementById('pillTraficoIconoBox');
+      boxTraf.innerHTML = SVG_TRAFICO[infoTraf.tipo];
+      document.getElementById('pillTraficoEstado').textContent = `Tráfico: ${infoTraf.etiqueta}`;
+      document.getElementById('pillTraficoSub').textContent = infoTraf.detalle;
+    }
+
+    async function sincronizarCondicionesEnTiempoReal() {
+      try {
+        const url = 'https://api.open-meteo.com/v1/forecast?latitude=19.4235&longitude=-99.1030&current=temperature_2m,precipitation,weather_code&hourly=precipitation_probability&forecast_days=1&timezone=America%2FMexico_City';
+        const r = await fetch(url);
+        const data = await r.json();
+        if (data && data.current) {
+          const temp = Math.round(data.current.temperature_2m);
+          const precip = Number(data.current.precipitation || 0);
+          const code = Number(data.current.weather_code || 0);
+          const info = interpretarCodigoClima(code, precip);
+
+          const horaActual = new Date().getHours();
+          const probs = (data.hourly && data.hourly.precipitation_probability) ? data.hourly.precipitation_probability : [];
+          let probHora = probs[horaActual] !== undefined ? Number(probs[horaActual]) : 10;
+          if (info.llueve) {
+            probHora = Math.max(probHora, 85);
+          }
+
+          estadoTiempoReal.tempC = temp;
+          estadoTiempoReal.tipoIconoClima = info.tipo;
+          estadoTiempoReal.textoClima = info.texto;
+          estadoTiempoReal.lluviaReal = info.llueve || probHora >= 60;
+          estadoTiempoReal.probLluviaPct = Math.round(probHora);
+          estadoTiempoReal.probTraficoPct = calcularPorcentajeTraficoActual(estadoTiempoReal.lluviaReal);
+        }
+      } catch (e) {
+        estadoTiempoReal.probTraficoPct = calcularPorcentajeTraficoActual(estadoTiempoReal.lluviaReal);
+      }
+
+      pintarIndicadoresEnTiempoReal();
+      await actualizarRutaYMeta();
+    }
+
+    async function obtenerTrazoCallesReales(waypointsLatLon) {
+      if (waypointsLatLon.length < 2) return { coords: waypointsLatLon, distKm: 0, esVial: true };
+      const coordsQuery = waypointsLatLon.map(pt => `${pt[1]},${pt[0]}`).join(';');
+      const url = `https://router.project-osrm.org/route/v1/driving/${coordsQuery}?overview=full&geometries=geojson`;
+      try {
+        const r = await fetch(url);
+        const json = await r.json();
+        if (json.code === 'Ok' && json.routes && json.routes.length > 0) {
+          const geoCoords = json.routes[0].geometry.coordinates.map(c => [c[1], c[0]]);
+          const distKm = (json.routes[0].distance / 1000.0).toFixed(1);
+          return { coords: geoCoords, distKm: distKm, esVial: true };
+        }
+      } catch (e) {
+        console.warn("Modo respaldo local activado para el mapa de aula.");
+      }
+      return { coords: waypointsLatLon, distKm: "4.2", esVial: false };
+    }
+
+    function etiquetaUrgenciaSimple(prio) {
+      if (prio >= 0.78) return 'Urgencia muy alta';
+      if (prio >= 0.65) return 'Urgencia alta';
+      return 'Urgencia media';
+    }
+
+    async function actualizarRutaYMeta() {
+      const st = estadoTiempoReal;
+
+      try {
+        const resp = await fetch(`/api/panel?lluvia_real=${st.lluviaReal}&prob_lluvia=${st.probLluviaPct}&prob_trafico=${st.probTraficoPct}`);
+        const data = await resp.json();
+        const plan = data.plan;
+
+        const bannerRep = document.getElementById('bannerReprogramar');
+        if (st.lluviaReal) {
+          bannerRep.style.display = 'block';
+          bannerRep.textContent = `Lluvia activa en Venustiano Carranza: la ruta priorizó automáticamente los baches profundos y puntos con riesgo de socavón.`;
+        } else if (plan.reprogramar_sugerido) {
+          bannerRep.style.display = 'block';
+          bannerRep.textContent = `Condiciones difíciles hoy (${plan.viabilidad_pct}% favorables) por ${plan.causa_raiz_principal.toLowerCase()}. Se ajustó el plan del turno.`;
+        } else {
+          bannerRep.style.display = 'none';
+        }
+
+        document.getElementById('lblMetaTexto').textContent = `${plan.reparados_hoy} / ${plan.meta_diaria} baches`;
+        document.getElementById('barraMeta').style.width = `${plan.avance_meta_pct}%`;
+        document.getElementById('lblTiempoRuta').textContent = `${plan.tiempo_estimado_ruta_min} min`;
+        document.getElementById('lblParadasCount').textContent = `${plan.paradas_programadas} paradas · Turno ${plan.tiempo_turno_min} min`;
+        document.getElementById('lblAlertasSocavon').textContent = `${plan.alertas_socavon_count} puntos`;
+        document.getElementById('lblAsfaltoSub').textContent = `Condiciones favorables: ${plan.viabilidad_pct}%`;
+
+        const ul = document.getElementById('listaOrdenadaRuta');
+        if (plan.ruta_optima.length === 0) {
+          ul.innerHTML = '<li class="orden-item"><div><strong>Meta completada</strong><br><span style="color:var(--neutral-muted);">No hay paradas pendientes en este turno.</span></div></li>';
+        } else {
+          ul.innerHTML = plan.ruta_optima.map((b, idx) => {
+            const rs = b.riesgo_socavon;
+            const bloqueAdvertencia = rs.se_puede_convertir
+              ? `<div class="advertencia-socavon">${rs.aviso}</div>`
+              : '';
+            return `
+              <li class="orden-item">
+                <span class="num-badge" style="background:${b.nivel_info.color}">${idx + 1}</span>
+                <div style="width:100%;">
+                  <strong>#${idx + 1} · ${b.corredor}</strong><br>
+                  <span style="color:var(--neutral-muted);">${b.nivel_info.titulo} · ${etiquetaUrgenciaSimple(b.prioridad)} · <strong>${b.logistica.tiempo_min} min</strong></span><br>
+                  <span style="color:var(--neutral-muted); font-size:0.78rem;">Material necesario: ${b.logistica.asfalto_kg} kg · ${rs.terreno_simple}</span>
+                  ${bloqueAdvertencia}
+                </div>
+              </li>
+            `;
+          }).join('');
+        }
+
+        const listaAsis = document.getElementById('listaAsistenciaDia');
+        const lblFecha = document.getElementById('lblFechaCarpeta');
+        if (lblFecha && data.fecha_hoy) {
+          lblFecha.textContent = `Fecha: ${data.fecha_hoy} · ${data.asistencia_hoy.length} activos`;
+        }
+        if (listaAsis && data.asistencia_hoy) {
+          const usuarioSesion = (sessionStorage.getItem('vc_trab_user') || '').toLowerCase();
+          listaAsis.innerHTML = data.asistencia_hoy.map(t => {
+            const esMio = usuarioSesion && t.usuario.toLowerCase() === usuarioSesion;
+            return `
+              <div class="trabajador-card-dia ${esMio ? 'activo-usuario' : ''}">
+                <div>
+                  <strong style="font-size:0.88rem; color:var(--neutral-text); display:block;">${t.nombre}</strong>
+                  <span style="font-size:0.78rem; color:var(--neutral-muted); display:block;">${t.cuadrilla} · Entrada: ${t.hora_entrada}</span>
+                  <span class="turno-tag">Turno: ${t.turno}</span>
+                </div>
+                <div style="text-align:right; flex-shrink:0;">
+                  <span style="display:inline-block; background:var(--dominant); color:#FFFFFF; font-size:0.72rem; font-weight:700; padding:0.22rem 0.6rem; border-radius:6px;">
+                    ${t.baches_atendidos} baches
+                  </span>
+                  <span style="display:block; font-size:0.72rem; color:var(--success); font-weight:700; margin-top:4px;">● ${t.estatus_jornada}</span>
+                </div>
+              </div>
+            `;
+          }).join('');
+        }
+
+        const tbody = document.getElementById('cuerpoTablaTrabajadores');
+        tbody.innerHTML = data.baches.map(b => {
+          const colorEst = b.estado === 'Reparado' ? '#0D9488' : (b.estado === 'En Ruta' ? '#D97706' : '#172536');
+          const rs = b.riesgo_socavon;
+          const etiquetaSoc = rs.se_puede_convertir
+            ? `<span style="color:var(--danger); font-weight:700;">${etiquetaUrgenciaSimple(b.prioridad)} · Riesgo de socavón</span>`
+            : `<span style="color:var(--success); font-weight:700;">${etiquetaUrgenciaSimple(b.prioridad)} · Estable</span>`;
+          const fotosIncidencia = [
+            b.foto_reporte ? `<a href="${b.foto_reporte}" target="_blank" rel="noopener" title="Ver fotografía del reporte"><img src="${b.foto_reporte}" class="thumb-evidencia" alt="Fotografía del reporte"></a>` : '',
+            b.foto_terminado ? `<a href="${b.foto_terminado}" target="_blank" rel="noopener" title="Ver evidencia de reparación"><img src="${b.foto_terminado}" class="thumb-evidencia" alt="Evidencia de reparación"></a>` : ''
+          ].filter(Boolean).join(' ');
+          const celdaFoto = fotosIncidencia || `<span style="font-size:0.75rem; color:var(--neutral-muted);">Sin foto</span>`;
+          const materialTexto = b.material_usado || 'Mezcla asfáltica en caliente';
+          return `
+            <tr>
+              <td><strong>${b.id}</strong></td>
+              <td><strong>${b.corredor}</strong><br><span style="font-size:0.76rem; color:var(--neutral-muted);">${rs.terreno_simple} · ${b.registrado_por}</span></td>
+              <td>
+                <strong>${b.logistica.largo_cm}×${b.logistica.ancho_cm}×${b.logistica.prof_cm} cm</strong> (${b.logistica.asfalto_kg} kg)<br>
+                <span style="font-size:0.75rem; color:var(--accent); font-weight:600;">Material: ${materialTexto}</span>
+              </td>
+              <td>${etiquetaSoc}</td>
+              <td>${celdaFoto}</td>
+              <td><span class="pill-estado" style="background:${colorEst}">${b.estado}</span></td>
+            </tr>
+          `;
+        }).join('');
+
+        if (mapaCarranza && capaRuta) {
+          capaRuta.clearLayers();
+          if (lineaRuta) {
+            mapaCarranza.removeLayer(lineaRuta);
+            lineaRuta = null;
+          }
+
+          const baseCoord = [19.4195, -99.1130];
+          const iconoBase = L.divIcon({
+            className: '',
+            html: `<div class="pin-numerado" style="background:#0B121C; border-color:#F59E0B;">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/>
+              </svg>
+            </div>`,
+            iconSize: [34, 34],
+            iconAnchor: [17, 17]
+          });
+          L.marker(baseCoord, { icon: iconoBase })
+            .bindPopup('<strong>Base de Salida</strong><br>Inicio de recorrido de cuadrilla')
+            .addTo(capaRuta);
+
+          const waypoints = [baseCoord];
+          plan.ruta_optima.forEach((b, idx) => {
+            const coord = [b.lat, b.lon];
+            waypoints.push(coord);
+
+            const rs = b.riesgo_socavon;
+            const badgeAlerta = rs.se_puede_convertir ? `<span class="pin-socavon-badge">!</span>` : '';
+            const textoPopupAlerta = rs.se_puede_convertir
+              ? `<div style="margin-top:6px; padding:5px 7px; border-radius:6px; background:#FEF2F2; color:#B91C1C; font-weight:700; font-size:12px;">${rs.aviso}</div>`
+              : `<div style="margin-top:4px; color:#059669; font-size:12px;">Zona: ${rs.terreno_simple}</div>`;
+
+            const iconoPaso = L.divIcon({
+              className: '',
+              html: `<div class="pin-numerado" style="background:${b.nivel_info.color};">${idx + 1}${badgeAlerta}</div>`,
+              iconSize: [34, 34],
+              iconAnchor: [17, 17]
+            });
+
+            L.marker(coord, { icon: iconoPaso })
+              .bindPopup(`<strong>Parada #${idx + 1}: ${b.corredor}</strong><br>${b.nivel_info.titulo} · Tiempo aprox.: ${b.logistica.tiempo_min} min${textoPopupAlerta}`)
+              .addTo(capaRuta);
+          });
+
+          const rutaCalles = await obtenerTrazoCallesReales(waypoints);
+          document.getElementById('lblDistanciaVial').textContent = `${rutaCalles.distKm} km`;
+          document.getElementById('lblTipoTrazado').textContent = `Asfalto total: ${plan.asfalto_total_kg} kg`;
+
+          if (rutaCalles.coords.length > 1) {
+            lineaRuta = L.polyline(rutaCalles.coords, {
+              color: '#F59E0B',
+              weight: 5,
+              opacity: 0.94
+            }).addTo(mapaCarranza);
+            mapaCarranza.fitBounds(lineaRuta.getBounds(), { padding: [36, 36] });
+          }
+        }
+      } catch (e) {
+        console.log('Inicia el servidor con: python -m uvicorn main:app --reload');
+      }
+    }
+
+
+
+    /* Consulta pública de folios: solo presenta información de seguimiento. */
+    const formatoMXN = new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN', maximumFractionDigits: 2 });
+
+    function textoSeguro(valor) {
+      return String(valor ?? '').replace(/[&<>"']/g, caracter => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      })[caracter]);
+    }
+
+    async function consultarFolio(evento) {
+      evento.preventDefault();
+      const input = document.getElementById('inputFolioConsulta');
+      const mensaje = document.getElementById('mensajeConsultaFolio');
+      const resultado = document.getElementById('resultadoConsultaFolio');
+      const folio = input.value.trim().toUpperCase();
+      mensaje.className = 'module-message';
+      mensaje.textContent = '';
+      resultado.classList.remove('visible');
+      if (!folio) return;
+
+      try {
+        const respuesta = await fetch(`/api/reporte/${encodeURIComponent(folio)}`);
+        const datos = await respuesta.json();
+        if (!datos.ok) {
+          mensaje.textContent = datos.mensaje || 'No fue posible localizar el folio.';
+          mensaje.classList.add('error');
+          return;
+        }
+
+        document.getElementById('folioResultado').textContent = datos.folio;
+        document.getElementById('calleResultado').textContent = datos.calle;
+        document.getElementById('nivelResultado').textContent = datos.nivel;
+        document.getElementById('fechaResultado').textContent = datos.fecha_actualizacion || datos.fecha_registro || 'Fecha histórica no disponible';
+        const estado = document.getElementById('estadoResultado');
+        estado.textContent = datos.estado;
+        estado.style.background = datos.estado === 'Reparado' ? '#0D9488' : (datos.estado === 'En Ruta' ? '#D97706' : '#475569');
+        estado.style.color = '#FFFFFF';
+
+        const historial = document.getElementById('historialResultado');
+        historial.innerHTML = (datos.historial || []).map(evento => `
+          <div class="tracking-event">
+            <strong>${textoSeguro(evento.estado || 'Actualización')}</strong>
+            <span>${textoSeguro(evento.fecha || 'Fecha no disponible')}</span>
+            <p class="module-muted">${textoSeguro(evento.detalle || '')}</p>
+          </div>
+        `).join('') || '<p class="module-muted">Todavía no hay movimientos adicionales registrados.</p>';
+
+        const fotoWrap = document.getElementById('fotoResultadoWrap');
+        const fotoLink = document.getElementById('fotoResultadoLink');
+        if (datos.foto_reporte || datos.foto_terminado) {
+          const urlFoto = datos.foto_terminado || datos.foto_reporte;
+          fotoLink.href = urlFoto;
+          fotoLink.textContent = datos.foto_terminado ? 'Ver evidencia de reparación' : 'Ver fotografía del reporte';
+          fotoWrap.style.display = 'block';
+        } else {
+          fotoWrap.style.display = 'none';
+        }
+        resultado.classList.add('visible');
+      } catch (error) {
+        mensaje.textContent = 'No pudimos consultar el reporte. Comprueba que el servidor esté encendido.';
+        mensaje.classList.add('error');
+      }
+    }
+
+    function actualizarEscenarioActuarial(referencia) {
+      const campo = document.getElementById('inputEscenarioBaches');
+      const salida = document.getElementById('resultadoEscenarioProvision');
+      const salidaSiniestros = document.getElementById('resultadoEscenarioSiniestros');
+      const cantidad = Math.max(0, Math.min(100000, Number(campo.value) || 0));
+      const factor = cantidad / referencia.baches_activos;
+      salida.textContent = formatoMXN.format(referencia.provision_mxn * factor);
+      const incidentes = cantidad === referencia.escenario_740.baches
+        ? referencia.escenario_740.siniestros_esperados
+        : referencia.siniestros_esperados * factor;
+      salidaSiniestros.textContent = `${incidentes.toFixed(2)} incidentes viales evitables estimados.`;
+    }
+
+    async function cargarRiesgoFinanciero() {
+      const estado = document.getElementById('estadoCargaFinanzas');
+      try {
+        const respuesta = await fetch('/api/riesgo-financiero');
+        if (!respuesta.ok) throw new Error('Respuesta no disponible');
+        const datos = await respuesta.json();
+        const moneda = valor => formatoMXN.format(Number(valor || 0));
+        document.getElementById('finActivos').textContent = datos.total_activos;
+        document.getElementById('finSiniestros').textContent = Number(datos.siniestros_esperados).toFixed(2);
+        document.getElementById('finProvision').textContent = moneda(datos.provision_estimada_mxn);
+        document.getElementById('finPreventivo').textContent = moneda(datos.costo_preventivo_referencia_app_mxn);
+        document.getElementById('finConcentracionGrandes').textContent = `${datos.participacion_grandes_pct}%`;
+        document.getElementById('barraRiesgoGrandes').style.width = `${Math.max(0, Math.min(100, datos.participacion_grandes_pct))}%`;
+        document.getElementById('notaConcentracionGrandes').textContent = `${datos.categorias.find(c => c.categoria === 'grande')?.cantidad || 0} baches grandes contribuyen a la provisión calculada con los registros activos.`;
+
+        document.getElementById('tablaActuarial').innerHTML = datos.categorias.map(categoria => `
+          <tr>
+            <td><strong>${textoSeguro(categoria.etiqueta)}</strong><br><span class="module-muted">${categoria.profundidad_media_cm.toFixed(2)} cm de profundidad media</span></td>
+            <td>${categoria.cantidad}</td>
+            <td>${Number(categoria.siniestros_esperados).toFixed(2)}</td>
+            <td>${moneda(categoria.costo_indemnizacion)}</td>
+            <td><strong>${moneda(categoria.provision_mxn)}</strong></td>
+          </tr>
+        `).join('') + `
+          <tr><td><strong>Total de registros</strong></td><td><strong>${datos.total_activos}</strong></td><td><strong>${Number(datos.siniestros_esperados).toFixed(2)}</strong></td><td>—</td><td><strong>${moneda(datos.provision_estimada_mxn)}</strong></td></tr>
+        `;
+
+        const referencia = datos.referencia_dictamen;
+        document.getElementById('finProvisionDictamen').textContent = moneda(referencia.provision_mxn);
+        document.getElementById('finSiniestrosDictamen').textContent = String(Math.round(Number(referencia.siniestros_esperados)));
+        actualizarEscenarioActuarial(referencia);
+        document.getElementById('btnCalcularEscenario').onclick = () => actualizarEscenarioActuarial(referencia);
+        document.getElementById('inputEscenarioBaches').oninput = () => actualizarEscenarioActuarial(referencia);
+        estado.textContent = `Resumen de la aplicación: ${datos.total_activos} reportes abiertos y ${datos.total_reparados} atendidos. Las cifras de referencia del estudio se muestran por separado.`;
+      } catch (error) {
+        estado.textContent = 'No fue posible cargar las estimaciones. Intenta de nuevo más tarde.';
+        estado.style.color = 'var(--danger)';
+      }
+    }
+
+
+    window.addEventListener('DOMContentLoaded', () => {
+      inicializarTema();
+      const seccionRuta = document.getElementById('sec-ruta');
+      seccionRuta.append(
+        document.getElementById('sec-emergencia'),
+        document.getElementById('sec-trabajadores')
+      );
+
+      inicializarPestanas();
+      inicializarMapaSelectorCiudadano();
+      inicializarDesplegablesYFoto();
+      inicializarMapaSiNoExiste();
+      inicializarScrollYObservadores();
+      verificarSesionGuardada();
+      const formularioFolio = document.getElementById('formConsultaFolio');
+      if (formularioFolio) formularioFolio.addEventListener('submit', consultarFolio);
+      cargarRiesgoFinanciero();
+      sincronizarCondicionesEnTiempoReal();
+      setInterval(sincronizarCondicionesEnTiempoReal, 300000);
+    });
+  </script>
+</body>
+</html>

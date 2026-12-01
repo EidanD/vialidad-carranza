@@ -1,0 +1,112 @@
+[
+  {
+    "fecha": "2026-11-30",
+    "usuario": "cuadrilla1",
+    "nombre": "cuadrilla1 (Jefe de Brigada)",
+    "cuadrilla": "Cuadrilla Centro 1",
+    "turno": "Matutino (07:00 - 15:00)",
+    "hora_entrada": "22:52",
+    "baches_atendidos": 0,
+    "estatus_jornada": "En sesión activa"
+  },
+  {
+    "fecha": "2026-11-29",
+    "usuario": "cuadrilla1",
+    "nombre": "cuadrilla1 (Jefe de Brigada)",
+    "cuadrilla": "Cuadrilla Centro 1",
+    "turno": "Matutino (07:00 - 15:00)",
+    "hora_entrada": "13:35",
+    "baches_atendidos": 0,
+    "estatus_jornada": "En sesión activa"
+  },
+  {
+    "fecha": "2026-11-28",
+    "usuario": "brigada_norte",
+    "nombre": "Carlos Mendoza (Brigada Norte)",
+    "cuadrilla": "Cuadrilla Alfa - Zona AICM",
+    "turno": "Matutino (07:00 - 15:00)",
+    "hora_entrada": "07:05",
+    "baches_atendidos": 2,
+    "estatus_jornada": "En campo"
+  },
+  {
+    "fecha": "2026-11-28",
+    "usuario": "brigada_sur",
+    "nombre": "Roberto Salazar (Brigada Sur)",
+    "cuadrilla": "Cuadrilla Beta - Zona Balbuena",
+    "turno": "Matutino (07:00 - 15:00)",
+    "hora_entrada": "07:12",
+    "baches_atendidos": 1,
+    "estatus_jornada": "En campo"
+  },
+  {
+    "fecha": "2026-11-28",
+    "usuario": "supervisor",
+    "nombre": "Ing. Laura Vázquez (Supervisión)",
+    "cuadrilla": "Supervisión General VC",
+    "turno": "Mixto (08:00 - 17:00)",
+    "hora_entrada": "08:00",
+    "baches_atendidos": 3,
+    "estatus_jornada": "Activo"
+  },
+  {
+    "fecha": "2026-11-29",
+    "usuario": "brigada_norte",
+    "nombre": "Carlos Mendoza (Brigada Norte)",
+    "cuadrilla": "Cuadrilla Alfa - Zona AICM",
+    "turno": "Matutino (07:00 - 15:00)",
+    "hora_entrada": "07:05",
+    "baches_atendidos": 2,
+    "estatus_jornada": "En campo"
+  },
+  {
+    "fecha": "2026-11-29",
+    "usuario": "brigada_sur",
+    "nombre": "Roberto Salazar (Brigada Sur)",
+    "cuadrilla": "Cuadrilla Beta - Zona Balbuena",
+    "turno": "Matutino (07:00 - 15:00)",
+    "hora_entrada": "07:12",
+    "baches_atendidos": 1,
+    "estatus_jornada": "En campo"
+  },
+  {
+    "fecha": "2026-11-29",
+    "usuario": "supervisor",
+    "nombre": "Ing. Laura Vázquez (Supervisión)",
+    "cuadrilla": "Supervisión General VC",
+    "turno": "Mixto (08:00 - 17:00)",
+    "hora_entrada": "08:00",
+    "baches_atendidos": 3,
+    "estatus_jornada": "Activo"
+  },
+  {
+    "fecha": "2026-11-30",
+    "usuario": "brigada_norte",
+    "nombre": "Carlos Mendoza (Brigada Norte)",
+    "cuadrilla": "Cuadrilla Alfa - Zona AICM",
+    "turno": "Matutino (07:00 - 15:00)",
+    "hora_entrada": "07:05",
+    "baches_atendidos": 2,
+    "estatus_jornada": "En campo"
+  },
+  {
+    "fecha": "2026-11-30",
+    "usuario": "brigada_sur",
+    "nombre": "Roberto Salazar (Brigada Sur)",
+    "cuadrilla": "Cuadrilla Beta - Zona Balbuena",
+    "turno": "Matutino (07:00 - 15:00)",
+    "hora_entrada": "07:12",
+    "baches_atendidos": 1,
+    "estatus_jornada": "En campo"
+  },
+  {
+    "fecha": "2026-11-30",
+    "usuario": "supervisor",
+    "nombre": "Ing. Laura Vázquez (Supervisión)",
+    "cuadrilla": "Supervisión General VC",
+    "turno": "Mixto (08:00 - 17:00)",
+    "hora_entrada": "08:00",
+    "baches_atendidos": 3,
+    "estatus_jornada": "Activo"
+  }
+]
