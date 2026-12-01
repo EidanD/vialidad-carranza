@@ -15,13 +15,28 @@ app = FastAPI(title="Vialidad Carranza")
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 STATIC_DIR = os.path.join(BASE_DIR, "static")
-EVIDENCIAS_DIR = os.path.join(STATIC_DIR, "evidencias")
-DATA_FILE = os.path.join(BASE_DIR, "datos_baches.json")
-ASISTENCIA_FILE = os.path.join(BASE_DIR, "asistencia_cuadrillas.json")
+IS_VERCEL = bool(os.environ.get("VERCEL"))
 
-os.makedirs(STATIC_DIR, exist_ok=True)
+# Rutas de lectura inicial (archivos ya incluidos en tu repositorio)
+SEED_DATA_FILE = os.path.join(BASE_DIR, "datos_baches.json")
+SEED_ASISTENCIA_FILE = os.path.join(BASE_DIR, "asistencia_cuadrillas.json")
+
+# Rutas donde Python puede escribir en tiempo de ejecución (/tmp en Vercel)
+WRITABLE_DIR = "/tmp" if IS_VERCEL else BASE_DIR
+EVIDENCIAS_DIR = os.path.join("/tmp", "evidencias") if IS_VERCEL else os.path.join(STATIC_DIR, "evidencias")
+DATA_FILE = os.path.join(WRITABLE_DIR, "datos_baches.json")
+ASISTENCIA_FILE = os.path.join(WRITABLE_DIR, "asistencia_cuadrillas.json")
+
 os.makedirs(EVIDENCIAS_DIR, exist_ok=True)
 app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
+if IS_VERCEL:
+    app.mount("/static/evidencias", StaticFiles(directory=EVIDENCIAS_DIR), name="evidencias")
+
+if IS_VERCEL:
+    if os.path.exists(SEED_DATA_FILE) and not os.path.exists(DATA_FILE):
+        shutil.copyfile(SEED_DATA_FILE, DATA_FILE)
+    if os.path.exists(SEED_ASISTENCIA_FILE) and not os.path.exists(ASISTENCIA_FILE):
+        shutil.copyfile(SEED_ASISTENCIA_FILE, ASISTENCIA_FILE)
 
 CREDENCIALES_TRABAJADORES = {
     "cuadrilla1": {"pass": "vc2027", "nombre": "Cuadrilla Centro 1", "rol": "Jefe de Brigada", "turno": "Matutino (07:00 - 15:00)"},
